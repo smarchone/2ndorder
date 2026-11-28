@@ -17,15 +17,37 @@ _Works on agent evals._
 
 ## Three commands
 
+**1. Find people**
+
 ```
-/discover → /approve → /feed
+> /discover anthropic
+
++ jane-doe       Anthropic   score 7   Latent Space guest · 2 talks this year
++ sam-lee        Anthropic   score 6   author: Anthropic Engineering
+2 new candidates → run /approve
 ```
 
-| command | what you do | what you get |
-|---|---|---|
-| `/discover [lab]` | find new people | candidates with evidence of recent frontier work |
-| `/approve` | approve · reject · skip, one card each | a hand-picked roster; rejected people aren't proposed again |
-| `/feed [--days 7] [--new]` | read | one section per person who did something |
+**2. Choose who to follow**
+
+```
+> /approve
+
+### Jane Doe · Anthropic · Member of Technical Staff     presence 7
+Works on agent evals.
+- Latent Space guest, 2026-10 · talk at AI Engineer Summit
+
+  ● Approve   ○ Reject   ○ Skip
+```
+
+Approved people join your roster. Rejected people aren't proposed again.
+
+**3. Read**
+
+```
+> /feed --days 7
+```
+
+You get one section per person who did something that week, like the sample above. Add `--new` to see only what's appeared since your last read.
 
 More detail is in [OPERATOR.md](OPERATOR.md).
 
