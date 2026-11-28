@@ -1,6 +1,6 @@
 # PM · product
 ## Brief
-- core loop: discover candidates → approve or reject (sticks) → roster → run feed for last N days (pm/product#approve-before-roster · pm/product#rejected-never-reproposed · pm/product#on-command-feed)
+- core loop: discover → confident people auto-join the roster, uncertain ones wait → feed for last N days; remove anyone, it sticks (pm/product#roster-admission · pm/product#rejected-never-reproposed · pm/product#on-command-feed)
 - profile: who they are (title, about, focus, notable) travels with every card and feed heading (pm/product#profile-about)
 - the moment: a per-person list of linked events you hadn't seen (pm/product#feed-is-events)
 - gate: only employees with frontier presence (pm/product#presence-gate)
@@ -26,20 +26,21 @@ A candidate enters the roster only with frontier presence, checked by a quick we
 - not: filter by title/seniority alone
 - serves: ceo/business#pilot-four-labs · code: src/roster/* · by: dev · 2026-11-28
 
-## approve-before-roster
-`discover` outputs candidates; the user approves each before it enters the roster (`people/`).
-- why: roster stays curated, not auto-grown
-- not: auto-add above a score
-- serves: pm/product#presence-gate · code: cli · by: agent · 2026-11-28
+## roster-admission
+Admission is set in `config.yaml` → `approval: auto | manual`, default `auto`. Auto: a profiled candidate joins the roster when presence ≥ `min_presence` (6) and identity confidence ≥ `min_identity` (high); everyone else stays a candidate for /approve. Manual: every candidate waits for the operator. Gate is applied by the cli (`admit`), never by a skill on its own.
+- why: the presence filter already curates; identity mistakes are the remaining risk, so uncertain ones still wait
+- not: approve every candidate (replaced 2026-11-28: busywork, presence gate already filters) · auto-add on presence alone (wrong-person handles go straight into the feed)
+- revisit: wrong people keep landing in the feed
+- serves: pm/product#presence-gate · code: 2ndorder.py · config.yaml · by: dev+agent · 2026-11-28
 
 ## rejected-never-reproposed
-Rejecting a candidate moves it to `people/_rejected/<id>/` with date + optional reason; discover (scripts and skill) never proposes a rejected person again.
-- why: guest/byline scripts rediscover the same names every run; rejection must stick
+Rejecting a candidate, or removing someone already in the roster, moves them to `people/_rejected/<id>/` with date + optional reason; discover (scripts and skill) never proposes or admits them again.
+- why: guest/byline scripts rediscover the same names every run; with auto-admission, removal is the operator's undo
 - not: deleting the folder (re-proposed next run) · a separate blocklist file
-- serves: pm/product#approve-before-roster · code: 2ndorder.py · by: agent · 2026-11-28
+- serves: pm/product#roster-admission · code: 2ndorder.py · by: agent · 2026-11-28
 
 ## profile-about
 Each profile carries `title` (exact job title), `role` (researcher · engineer · pm · architect · manager), `about` (1–2 sentences: current work, why it matters), `focus` (2–5 areas), `notable` (≤4 confirmed accomplishments). Filled by the profile skill from the identity/presence searches; byline titles seed `title`. Shown on approve cards and under each person's feed heading.
 - why: judge candidates and read the feed with context, not just names
 - not: separate notes file per person
-- serves: pm/product#approve-before-roster · pm/product#feed-is-events · code: .claude/skills/profile/** · 2ndorder.py · by: dev · 2026-11-28
+- serves: pm/product#roster-admission · pm/product#feed-is-events · code: .agents/skills/profile/** · 2ndorder.py · by: dev · 2026-11-28

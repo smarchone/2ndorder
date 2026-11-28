@@ -5,7 +5,7 @@ description: Find new candidate employees (senior/staff/principal engineers, PMs
 
 # discover
 
-Produces **candidates**, never roster entries. The user approves with `./2ndorder.py approve <id>`.
+Produces **candidates** and profiles them. Admission is the cli's job: `./2ndorder.py admit` applies `config.yaml` (default `approval: auto`, which admits presence ≥ 6 with high identity confidence). Never move a candidate into `people/` yourself.
 
 Pilot labs: Anthropic, OpenAI, Google DeepMind (search "DeepMind", not "Gemini"), xAI (search "xAI", not "Grok"). Target ~10 per lab. Not executives (CEO/CTO/president level): they are already visible.
 
@@ -14,15 +14,15 @@ Pilot labs: Anthropic, OpenAI, Google DeepMind (search "DeepMind", not "Gemini")
 - **scripts** (always first): `./2ndorder.py discover [--days 90]` runs `src/roster/*`: guests on `watch.yaml` shows tied to a pilot lab, and names recurring in `people/*/events.jsonl`. They write unprofiled candidates (`presence.score: null`, `lab` is only a guess from the episode text). New mechanical sources belong there as scripts, not here.
 - **websearch**: queries like `"<lab>" engineer talk OR podcast 2026`, `"<lab>" researcher blog`, `"ex-<lab>" engineer`. Collect names with a public appearance attached.
 - **new shows**: if a podcast/conference channel keeps coming up, propose adding it to `watch.yaml` so the guests script covers it.
-- **linkedin**: only when asked. Use `chrome-devtools-axi` in the user's logged-in browser, people search `"<lab>" staff OR principal OR "member of technical staff"`. **At most 30 profiles per run**, no headless crawling, never automate connection requests or messages.
+- **linkedin**: only when asked. Drive the user's own logged-in browser (e.g. `chrome-devtools-axi`, or whatever browser tool your agent has), people search `"<lab>" staff OR principal OR "member of technical staff"`. **At most 30 profiles per run**, no headless crawling, never automate connection requests or messages.
 
 ## For each name (from search/linkedin, and every unprofiled candidate the scripts wrote)
 
-1. For search/linkedin names: skip if `people/<id>/` or `people/_candidates/<id>/` exists (id = lowercase-hyphenated name, e.g. `lauren-tan`). Also check names and aliases in existing profiles.
-2. Run the **profile** skill on the name to resolve handles + presence.
+1. For search/linkedin names: skip if `people/<id>/`, `people/_candidates/<id>/` or `people/_rejected/<id>/` exists (id = lowercase-hyphenated name, e.g. `lauren-tan`). Also check names and aliases in existing profiles.
+2. Follow the **profile** skill (`.agents/skills/profile/SKILL.md`) for the name to resolve handles + presence.
 3. Keep only candidates with `presence.score >= 5`: public frontier output in the last 6 months. A title alone does not qualify. Delete the folder of anyone below, or anyone not actually at a pilot lab (current or past).
 4. Write `people/_candidates/<id>/profile.yaml` with `found_via: <source>` and `evidence_url`.
 
 ## Finish
 
-Run `./2ndorder.py candidates` and show its output, then say: run /approve to review them.
+Run `./2ndorder.py admit` and show its output (`+ id` = added to the roster, `? id` = needs review). End with one line, e.g. `12 added · 3 need review → /approve`. With `approval: manual`, admit adds nobody, so say "run /approve to review N candidates".

@@ -9,7 +9,7 @@ One person, resolved once. The result is cached in `profile.yaml`; don't re-reso
 
 ## Steps
 
-1. 1–3 WebSearch calls: `"<name>" <lab>`, then `"<name>" github OR youtube OR blog OR podcast` if needed. The same results give the handles and the presence evidence.
+1. 1–3 web searches (your agent's search tool): `"<name>" <lab>`, then `"<name>" github OR youtube OR blog OR podcast` if needed. The same results give the handles and the presence evidence.
 2. **Identity**: confirm that each handle belongs to *this* person (bio mentions the lab, links between the accounts). Common names ("Alex Chen") need two independent links, otherwise leave the field out and set `confidence: low`.
 3. **Feeds**, which must be machine-readable for the fetchers:
    - `yt`: channel id `UC...`. Get it from the channel page: `curl -sL https://www.youtube.com/@handle | grep -o '"channelId":"UC[^"]*"' | head -1`.

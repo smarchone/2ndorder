@@ -2,7 +2,7 @@
 
 **See what the people building frontier AI ship, before it's news.**
 
-Executives are easy to follow and mostly PR. The people who actually move the frontier are one level down: the engineers, researchers and PMs at Anthropic, OpenAI, Google DeepMind and xAI. 2ndorder keeps a short, hand-approved list of them and gives you one feed of what they did this week: videos, blog posts, podcast appearances, lab posts and tweets.
+Executives are easy to follow and mostly PR. The people who actually move the frontier are one level down: the engineers, researchers and PMs at frontier labs like Anthropic, OpenAI, Google DeepMind and xAI. 2ndorder finds them, checks that they publish real frontier work, and gives you one feed of what they did this week: videos, blog posts, podcast appearances, lab posts and tweets.
 
 ```markdown
 ## Andrej Karpathy · ex-OpenAI · Founder, Eureka Labs
@@ -15,33 +15,22 @@ _Works on agent evals._
 - 🐦 tweet · "the eval is the spec…" (11-24) via websearch
 ```
 
-## Three commands
+## Two commands
 
 **1. Find people**
 
 ```
 > /discover anthropic
 
-+ jane-doe       Anthropic   score 7   Latent Space guest · 2 talks this year
-+ sam-lee        Anthropic   score 6   author: Anthropic Engineering
-2 new candidates → run /approve
++ jane-doe       Anthropic   presence 7   Latent Space guest · 2 talks this year
++ sam-lee        Anthropic   presence 6   author: Anthropic Engineering
+? alex-chen      Anthropic   identity unsure
+2 added · 1 needs review
 ```
 
-**2. Choose who to follow**
+People with recent frontier work and a confident identity match join your roster on their own. Anyone uncertain waits for `/approve`. To review everyone yourself, set `approval: manual` in `config.yaml`.
 
-```
-> /approve
-
-### Jane Doe · Anthropic · Member of Technical Staff     presence 7
-Works on agent evals.
-- Latent Space guest, 2026-10 · talk at AI Engineer Summit
-
-  ● Approve   ○ Reject   ○ Skip
-```
-
-Approved people join your roster. Rejected people aren't proposed again.
-
-**3. Read**
+**2. Read**
 
 ```
 > /feed --days 7
@@ -60,8 +49,8 @@ people/
 ├── <person>/
 │   ├── profile.yaml        who they are and where they publish
 │   └── events.jsonl        everything they've done that the feed has seen
-├── _candidates/<person>/   waiting for /approve
-└── _rejected/<person>/     turned down, with your reason
+├── _candidates/<person>/   not sure yet: review with /approve
+└── _rejected/<person>/     removed by you; never added again
 ```
 
 **Profile**: looked up once, then cached.
@@ -90,3 +79,4 @@ presence: {score: 9, evidence: [nanochat repo, Zero to Hero videos]}
 - It runs only when you ask.
 - Tweets are best-effort and found through web search (no X API).
 - LinkedIn is used rarely, and only through your own browser.
+- Someone you don't want? `/approve remove <person>`.

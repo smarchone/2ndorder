@@ -7,14 +7,16 @@
 
   ./2ndorder.py discover [--days 90]       run roster scripts → unprofiled candidates
   ./2ndorder.py candidates                 list people waiting for approval
+  ./2ndorder.py admit                      apply config.yaml: auto-admit confident candidates
   ./2ndorder.py approve <id> [<id> ...]    move profiled candidates into the roster
-  ./2ndorder.py reject <id> [--why ...]    move to people/_rejected/ (never re-proposed)
+  ./2ndorder.py reject <id> [--why ...]    candidate or roster person → people/_rejected/ (never back)
   ./2ndorder.py fetch [--days 7] [--only id]   run fetchers, append new events
   ./2ndorder.py add <id> '<event json>'    append one event (used by skills, e.g. tweets)
   ./2ndorder.py feed [--days 7] [--new]    render out/feed-<date>.md
+  ./2ndorder.py roster [--open]            render out/roster.html (local page: roster, candidates, rejected)
 
 The /discover skill runs `discover`, adds websearch + linkedin, and profiles candidates.
-profile and tweets are skills too (.claude/skills/).
+profile and tweets are skills too (.agents/skills/, any agent; see AGENTS.md).
 """
 import argparse
 import json
@@ -29,11 +31,21 @@ import yaml
 from src import roster as roster_sources
 from src.feed import FETCHERS, appearances
 from src.roster import guests
+from src import view
 
 ROOT = Path(__file__).parent
 PEOPLE = ROOT / "people"
 CANDS = PEOPLE / "_candidates"
 REJECTED = PEOPLE / "_rejected"  # kept so discover never proposes them again
+CONFIG = ROOT / "config.yaml"
+IDENTITY = {"low": 0, "medium": 1, "high": 2}
+
+
+def config():
+    c = yaml.safe_load(CONFIG.read_text()) if CONFIG.exists() else {}
+    auto = c.get("auto") or {}
+    return {"approval": c.get("approval", "auto"),
+            "min_presence": auto.get("min_presence", 6), "min_identity": auto.get("min_identity", "high")}
 OUT = ROOT / "out"
 LAST = OUT / ".last-feed"
 ICON = {"video": "🎥", "post": "✍️", "podcast": "🎙", "talk": "🎤", "tweet": "🐦", "paper": "📄", "mention": "📰"}
@@ -146,12 +158,44 @@ def cmd_approve(a):
         print(f"approved {pid}")
 
 
+def cmd_admit(a):
+    """Apply config.yaml. Deterministic: the only place auto-admission happens."""
+    c = config()
+    if c["approval"] != "auto":
+        print("approval: manual, nothing auto-admitted. run /approve.")
+        return
+    CANDS.mkdir(parents=True, exist_ok=True)
+    admitted, waiting = [], []
+    for d in sorted(CANDS.iterdir()):
+        if not (d / "profile.yaml").exists():
+            continue
+        p = yaml.safe_load((d / "profile.yaml").read_text())
+        score = (p.get("presence") or {}).get("score")
+        ident = (p.get("identity") or {}).get("confidence", "low")
+        if score is None:
+            waiting.append((d.name, "unprofiled"))
+        elif score < c["min_presence"]:
+            waiting.append((d.name, f"presence {score} < {c['min_presence']}"))
+        elif IDENTITY.get(ident, 0) < IDENTITY[c["min_identity"]]:
+            waiting.append((d.name, f"identity {ident}"))
+        elif not a.dry_run:
+            shutil.move(d, PEOPLE / d.name)
+            admitted.append(d.name)
+        else:
+            admitted.append(d.name)
+    for pid in admitted:
+        print(f"+ {pid}")
+    for pid, why in waiting:
+        print(f"? {pid:24} {why}")
+    print(f"{len(admitted)} {'would be ' if a.dry_run else ''}added · {len(waiting)} need review")
+
+
 def cmd_reject(a):
     REJECTED.mkdir(parents=True, exist_ok=True)
     for pid in a.ids:
-        src = CANDS / pid
-        if not src.exists():
-            sys.exit(f"no candidate {pid}")
+        src = CANDS / pid if (CANDS / pid).exists() else PEOPLE / pid  # candidate, or remove from roster
+        if pid.startswith("_") or not (src / "profile.yaml").exists():
+            sys.exit(f"no candidate or roster person {pid}")
         prof = yaml.safe_load((src / "profile.yaml").read_text())
         prof["rejected"] = {"on": date.today().isoformat(), **({"why": a.why} if a.why else {})}
         (src / "profile.yaml").write_text(yaml.safe_dump(prof, sort_keys=False, allow_unicode=True))
@@ -217,16 +261,31 @@ def cmd_feed(a):
     print(f"→ {out.relative_to(ROOT)}")
 
 
+def cmd_roster(a):
+    def folder(base):
+        return [(d.name, yaml.safe_load((d / "profile.yaml").read_text()) or {})
+                for d in sorted(base.glob("*")) if (d / "profile.yaml").exists()] if base.exists() else []
+    OUT.mkdir(exist_ok=True)
+    out = OUT / "roster.html"
+    out.write_text(view.page([(pid, p, log(d)) for pid, d, p in roster()], folder(CANDS), folder(REJECTED)))
+    print(f"→ {out.relative_to(ROOT)}")
+    if a.open:
+        import webbrowser
+        webbrowser.open(out.resolve().as_uri())
+
+
 def main():
     ap = argparse.ArgumentParser(prog="2ndorder")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("discover"); s.add_argument("--days", type=int, default=90); s.add_argument("--source", nargs="*", choices=list(roster_sources.SOURCES)); s.set_defaults(fn=cmd_discover)
     sub.add_parser("candidates").set_defaults(fn=cmd_candidates)
     s = sub.add_parser("approve"); s.add_argument("ids", nargs="+"); s.add_argument("--force", action="store_true"); s.set_defaults(fn=cmd_approve)
+    s = sub.add_parser("admit"); s.add_argument("--dry-run", action="store_true"); s.set_defaults(fn=cmd_admit)
     s = sub.add_parser("reject"); s.add_argument("ids", nargs="+"); s.add_argument("--why"); s.set_defaults(fn=cmd_reject)
     s = sub.add_parser("fetch"); s.add_argument("--days", type=int, default=7); s.add_argument("--only", nargs="*"); s.set_defaults(fn=cmd_fetch)
     s = sub.add_parser("add"); s.add_argument("id"); s.add_argument("event"); s.set_defaults(fn=cmd_add)
     s = sub.add_parser("feed"); s.add_argument("--days", type=int, default=7); s.add_argument("--new", action="store_true"); s.set_defaults(fn=cmd_feed)
+    s = sub.add_parser("roster"); s.add_argument("--open", action="store_true"); s.set_defaults(fn=cmd_roster)
     a = ap.parse_args()
     a.fn(a)
 

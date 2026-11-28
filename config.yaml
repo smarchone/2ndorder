@@ -1,0 +1,7 @@
+# How candidates join the roster (people/).
+#   auto   : profiled candidates that clear both thresholds join on their own; the rest wait for /approve
+#   manual : every candidate waits for /approve
+approval: auto
+auto:
+  min_presence: 6      # 0–10, from the profile's presence score
+  min_identity: high   # high | medium: how sure we are the handles are this person

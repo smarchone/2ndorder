@@ -9,7 +9,7 @@ No X API and no scraping X. Recall is low by design: we only want tweets that go
 
 For each person in `people/<id>/` with an `x:` handle (in parallel, default `--days 7`):
 
-1. Try the `last30days` skill with that X handle / name first. If it isn't usable for the person, run one WebSearch: `site:x.com/<handle>` limited to recent results.
+1. If the `last30days` tool is installed, try it with that X handle / name first. Otherwise, or if it finds nothing, run one web search with your agent's search tool: `site:x.com/<handle>` limited to recent results.
 2. Keep only tweets dated within the window that say something substantive about frontier work (skip replies, promos, jokes).
 3. Append each one:
 
