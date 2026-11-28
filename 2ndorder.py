@@ -13,7 +13,7 @@
   ./2ndorder.py fetch [--days 7] [--only id]   run fetchers, append new events
   ./2ndorder.py add <id> '<event json>'    append one event (used by skills, e.g. tweets)
   ./2ndorder.py feed [--days 7] [--new]    render out/feed-<date>.md
-  ./2ndorder.py roster [--open]            render out/roster.html (local page: roster, candidates, rejected)
+  ./2ndorder.py roster [--open]            render out/roster.html + out/feed.html (roster, last feed)
 
 The /discover skill runs `discover`, adds websearch + linkedin, and profiles candidates.
 profile and tweets are skills too (.agents/skills/, any agent; see AGENTS.md).
@@ -48,6 +48,7 @@ def config():
             "min_presence": auto.get("min_presence", 6), "min_identity": auto.get("min_identity", "high")}
 OUT = ROOT / "out"
 LAST = OUT / ".last-feed"
+LAST_FEED = OUT / "feed-last.json"  # what the last feed run showed, for out/feed.html
 ICON = {"video": "🎥", "post": "✍️", "podcast": "🎙", "talk": "🎤", "tweet": "🐦", "paper": "📄", "mention": "📰"}
 
 
@@ -235,13 +236,16 @@ def cmd_add(a):
 def cmd_feed(a):
     since = (date.today() - timedelta(days=a.days)).isoformat()
     last = LAST.read_text().strip() if LAST.exists() else ""
-    lines = [f"# Feed · {since} → {date.today()}" + (f" · new since {last[:16]}" if a.new and last else ""), ""]
-    count = 0
+    title = f"Feed · {since} → {date.today()}" + (f" · new since {last[:16]}" if a.new and last else "")
+    groups = []  # per person, newest first; people ordered by their newest item
     for pid, d, p in roster():
         ev = [e for e in log(d) if e["at"] >= since and (not a.new or e["seen"] > last)]
-        if not ev:
-            continue
-        ev.sort(key=lambda e: e["at"], reverse=True)
+        if ev:
+            ev.sort(key=lambda e: e["at"], reverse=True)
+            groups.append((pid, p, ev))
+    groups.sort(key=lambda g: g[2][0]["at"], reverse=True)
+    lines = [f"# {title}", ""]
+    for pid, p, ev in groups:
         head = " · ".join(x for x in [p["name"], p.get("lab"), p.get("title") or p.get("role")] if x)
         lines.append(f"## {head}")
         if p.get("about"):
@@ -250,25 +254,34 @@ def cmd_feed(a):
             via = ", ".join(e["via"])
             lines.append(f'- {ICON.get(e["kind"], "•")} {e["kind"]} · [{e["title"]}]({e["url"]}) ({e["at"][5:]}) via {via}')
         lines.append("")
-        count += len(ev)
-    if not count:
+    if not groups:
         lines.append("_nothing in this window._")
     OUT.mkdir(exist_ok=True)
     out = OUT / f"feed-{date.today()}.md"
     out.write_text("\n".join(lines) + "\n")
+    LAST_FEED.write_text(json.dumps({"title": title, "at": now().isoformat(),
+                                     "people": [{"id": pid, "profile": p, "events": ev} for pid, p, ev in groups]}, default=str))
     LAST.write_text(now().isoformat())
     print("\n".join(lines))
     print(f"→ {out.relative_to(ROOT)}")
+    render_pages()
 
 
-def cmd_roster(a):
+def render_pages():
+    """out/roster.html + out/feed.html (the last feed run), linked to each other."""
     def folder(base):
         return [(d.name, yaml.safe_load((d / "profile.yaml").read_text()) or {})
                 for d in sorted(base.glob("*")) if (d / "profile.yaml").exists()] if base.exists() else []
     OUT.mkdir(exist_ok=True)
-    out = OUT / "roster.html"
-    out.write_text(view.page([(pid, p, log(d)) for pid, d, p in roster()], folder(CANDS), folder(REJECTED)))
-    print(f"→ {out.relative_to(ROOT)}")
+    (OUT / "roster.html").write_text(view.page([(pid, p, log(d)) for pid, d, p in roster()], folder(CANDS), folder(REJECTED)))
+    last = json.loads(LAST_FEED.read_text()) if LAST_FEED.exists() else None
+    (OUT / "feed.html").write_text(view.feed_page(last))
+    return OUT / "roster.html"
+
+
+def cmd_roster(a):
+    out = render_pages()
+    print(f"→ {out.relative_to(ROOT)} · out/feed.html")
     if a.open:
         import webbrowser
         webbrowser.open(out.resolve().as_uri())
