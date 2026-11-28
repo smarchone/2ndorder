@@ -1,0 +1,52 @@
+# What we watch. One feed call per entry per run, shared by the whole roster.
+#   fetch    (src/feed/appearances.py): an item that names a roster person, or lists them as author → event
+#   discover (src/roster/guests.py): show guests tied to a pilot lab, and lab-blog authors → candidates
+# YouTube channel feed: https://www.youtube.com/feeds/videos.xml?channel_id=<UC...>
+
+# ── shows ──
+- name: Latent Space
+  kind: podcast
+  feed: https://www.latent.space/feed
+- name: Dwarkesh Podcast
+  kind: podcast
+  feed: https://www.dwarkesh.com/feed
+
+# ── lab blogs (`lab:` marks them; authors become candidates when the feed has bylines) ──
+- name: OpenAI News
+  kind: post
+  lab: OpenAI
+  feed: https://openai.com/news/rss.xml            # official · no bylines
+- name: Google DeepMind Blog
+  kind: post
+  lab: Google DeepMind
+  feed: https://deepmind.google/blog/rss.xml       # official · no bylines
+- name: Google Blog · DeepMind
+  kind: post
+  lab: Google DeepMind
+  feed: https://blog.google/technology/google-deepmind/rss/   # official · bylines with name + title
+- name: Google Blog · AI
+  kind: post
+  lab: Google DeepMind
+  author_title: DeepMind                           # only bylines whose title says DeepMind (feed also has Search, Cloud…)
+  feed: https://blog.google/innovation-and-ai/technology/ai/rss/
+# Anthropic and xAI publish no rss. Mirrors: alan-turing-institute/ai-rss-feeds (T), Olshansk/rss-feeds (O)
+- name: Anthropic News
+  kind: post
+  lab: Anthropic
+  feed: https://raw.githubusercontent.com/alan-turing-institute/ai-rss-feeds/main/feeds/anthropic-news.xml           # T
+- name: Anthropic Engineering
+  kind: post
+  lab: Anthropic
+  feed: https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_engineering.xml # O (T has no engineering feed)
+- name: Anthropic Research
+  kind: post
+  lab: Anthropic
+  feed: https://raw.githubusercontent.com/alan-turing-institute/ai-rss-feeds/main/feeds/anthropic-research.xml       # T
+- name: Claude News
+  kind: post
+  lab: Anthropic
+  feed: https://raw.githubusercontent.com/alan-turing-institute/ai-rss-feeds/main/feeds/claude-news.xml              # T: claude.com/resources/articles
+- name: xAI News
+  kind: post
+  lab: xAI
+  feed: https://raw.githubusercontent.com/alan-turing-institute/ai-rss-feeds/main/feeds/spacex-ai-news.xml           # T: x.ai/news (O's copy stale since Sep 2026)

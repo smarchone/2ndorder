@@ -1,0 +1,20 @@
+# generated feeds
+out/
+
+# roster + event logs: data about real people, kept local
+people/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# local config and secrets
+.env
+.claude/settings.local.json
+
+# os / editor
+.DS_Store
+.lavish/
+
+TODO
