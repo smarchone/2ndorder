@@ -112,7 +112,7 @@ def cmd_discover(a):
                 continue
             seen |= {pid, c["name"].lower()}
             (CANDS / pid).mkdir()
-            prof = {"name": c["name"], "lab": c.get("lab"), **({"role": c["role"]} if c.get("role") else {}), "found_via": c["found_via"],
+            prof = {"name": c["name"], "lab": c.get("lab"), **({"title": c["title"]} if c.get("title") else {}), "found_via": c["found_via"],
                     "evidence_url": c["evidence_url"], "presence": {"score": None, "evidence": [c["evidence"]]}}
             (CANDS / pid / "profile.yaml").write_text(yaml.safe_dump(prof, sort_keys=False, allow_unicode=True))
             print(f'+ {pid:24} {c.get("lab") or "?":16} {c["found_via"]}')
@@ -198,7 +198,10 @@ def cmd_feed(a):
         if not ev:
             continue
         ev.sort(key=lambda e: e["at"], reverse=True)
-        lines.append(f'## {p["name"]} · {p.get("lab", "")}')
+        head = " · ".join(x for x in [p["name"], p.get("lab"), p.get("title") or p.get("role")] if x)
+        lines.append(f"## {head}")
+        if p.get("about"):
+            lines.append(f'_{p["about"]}_')
         for e in ev:
             via = ", ".join(e["via"])
             lines.append(f'- {ICON.get(e["kind"], "•")} {e["kind"]} · [{e["title"]}]({e["url"]}) ({e["at"][5:]}) via {via}')

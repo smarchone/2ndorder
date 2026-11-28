@@ -1,16 +1,17 @@
 # Architect · architecture
 ## Brief
-- shape: roster sources → candidates → people/ → shared fetchers → event logs → feed (arch/architecture#two-plugin-families)
+- shape: roster sources → candidates → people/ → shared fetchers → event logs → feed (arch/architecture#two-plugin-families); shows + lab blogs in watch.yaml feed both sides (arch/architecture#watch-shows-and-lab-blogs)
+- layers: skills → cli → src/; store writes only via cli (arch/architecture#cli-owns-the-store)
 - build: scripts for exact fetchers (rss), Claude Code skills for judgment steps (arch/architecture#hybrid-scripts-and-skills)
 - data: folder per person: profile.yaml + append-only events.jsonl; identity resolved once (arch/architecture#folder-per-person)
-- hard lines: no continuous LinkedIn scraping, no crawler (arch/architecture#linkedin-occasional); no paid X API (arch/architecture#tweets-via-websearch)
+- hard lines: no continuous LinkedIn scraping, no crawler (arch/architecture#linkedin-occasional); no paid X API (arch/architecture#tweets-via-websearch); people/ never committed (arch/architecture#people-data-stays-local)
 
 ## Decisions
 
 ## two-plugin-families
-Two kinds of pluggable scripts: roster sources emit candidates (name, lab, role, found_via, evidence_url); fetchers emit events. Fetchers are shared per platform, not per person. Pilot roster sources: linkedin, websearch, youtube. Follow/coauthor graphs: secondary source, later.
+Two kinds of pluggable scripts: roster sources emit candidates (name, lab, role, found_via, evidence_url); fetchers emit events. Fetchers are shared per platform, not per person. Pilot roster sources: show guests, lab-blog bylines, recurring names (scripts, `src/roster/`); websearch, linkedin (discover skill). Follow/coauthor graphs: secondary source, later.
 - why: add sources without touching the pipeline; one youtube script serves everyone
-- not: per-person scrapers
+- not: per-person scrapers · pilot roster sources linkedin, websearch, youtube (replaced 2026-11-28: watch list + bylines cover youtube/podcasts as scripts)
 - serves: pm/product#feed-is-events · pm/product#presence-gate · code: src/** · by: dev+agent · 2026-11-28
 
 ## folder-per-person
@@ -37,3 +38,22 @@ Tweets fetched by websearch (`site:x.com/<handle>`, recent), no X API. Try the i
 - not: paid X API · scraping X directly
 - revisit: recall too low to be useful
 - serves: pm/product#feed-is-events · code: src/feed/tweets* · by: dev+agent · 2026-11-28
+
+## watch-shows-and-lab-blogs
+`watch.yaml` lists shows (podcasts) and pilot-lab blogs, one feed call each per run, shared by the roster. Fetch: an item naming a roster person or listing them as author → event. Discover: show guests tied to a pilot lab, and non-exec lab-blog byline authors (optional title filter) → candidates. Anthropic and xAI have no rss: public mirrors (alan-turing-institute/ai-rss-feeds, Olshansk/rss-feeds).
+- why: one feed serves the whole roster; bylines give name + title for free
+- not: news outlets / aggregators (write about people, no bylines; mentions undecided) · non-pilot labs (later)
+- revisit: a mirror goes stale, or the pilot widens beyond 4 labs
+- serves: arch/architecture#two-plugin-families · ceo/business#pilot-four-labs · code: watch.yaml · src/roster/guests.py · src/feed/appearances.py · by: dev+agent · 2026-11-28
+
+## cli-owns-the-store
+Three layers: skills (operator + judgment) → cli `2ndorder.py` → `src/` (deterministic sources). Skills call the cli, never the reverse; store writes (approve, reject, add event, dedup) go through the cli. Exception: the profile skill writes profile.yaml. The cli runs without Claude (discover scripts, fetch, feed).
+- why: one place enforces gates and dedup; feed runs from cron without model calls
+- not: skills writing events directly (no dedup) · scripts calling skills
+- serves: arch/architecture#hybrid-scripts-and-skills · code: 2ndorder.py · .claude/skills/** · by: agent · 2026-11-28
+
+## people-data-stays-local
+`people/` (profiles, event logs, candidates, rejected) is never committed: gitignored, stays on the operator's machine.
+- why: data about real individuals; no reason to publish it
+- not: committing the roster (privacy; leaks if the repo goes public)
+- serves: ceo/business#watch-second-order · code: .gitignore · by: dev · 2026-11-28

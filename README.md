@@ -42,7 +42,7 @@ From the CLI (needs [uv](https://docs.astral.sh/uv/)):
 ## Layout
 
 ```
-people/<id>/profile.yaml     handles, feeds, presence score (resolved once)
+people/<id>/profile.yaml     title, about, focus, notable · handles, feeds · presence (resolved once)
 people/<id>/events.jsonl     append-only event log, deduped by url
 people/_candidates/<id>/     waiting for approval
 people/_rejected/<id>/       rejected, with reason (discover skips them)

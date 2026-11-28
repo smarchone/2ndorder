@@ -20,7 +20,10 @@ Candidates showing `unprofiled` can't be approved. Ask once: "N candidates are u
 Read `people/_candidates/<id>/profile.yaml` and show:
 
 ```
-### Lauren Tan · OpenAI · engineer          presence 7 · identity high
+### Lauren Tan · OpenAI · Member of Technical Staff     presence 7 · identity high
+Builds agent tooling at OpenAI; talks often about shipping agents.
+focus: agents · evals · developer tools
+notable: led <project> · <widely-read post>
 - Latent Space guest, 2026-10: shipping agents
 - talk at AI Engineer Summit
 found via guest: Latent Space · https://latent.space/p/…

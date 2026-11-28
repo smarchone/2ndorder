@@ -4,7 +4,7 @@
   description must mention a pilot lab, otherwise every founder and COO on the
   show would become a candidate.
 - lab blogs (`lab:` set): post authors from the feed's byline. The lab comes from the
-  feed and the role from the author's title. Executives are skipped (already visible).
+  feed and the job title from the byline. Executives are skipped (already visible).
 """
 import re
 
@@ -27,7 +27,7 @@ def discover(days):
                         continue
                     if w.get("author_title") and w["author_title"].lower() not in a["title"].lower():
                         continue
-                    out.append({"name": a["name"], "lab": w["lab"], "role": a["title"] or None,
+                    out.append({"name": a["name"], "lab": w["lab"], "title": a["title"] or None,
                                 "found_via": f'author: {w["name"]}', "evidence_url": e["url"], "evidence": e["title"]})
                 continue
             lab = names.lab(f'{e["title"]}\n{e["text"]}')

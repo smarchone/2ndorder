@@ -20,13 +20,25 @@ One person, resolved once. The result is cached in `profile.yaml`; don't re-reso
    - 6–8: several appearances or one major one (podcast guest, led paper, starred repo)
    - 3–5: occasional, thin
    - 0–2: title only
-5. Write the file (candidates → `people/_candidates/<id>/`, roster updates → `people/<id>/`):
+5. **About**, from the same search results (no extra searches unless thin):
+   - `title`: exact current job title ("Member of Technical Staff", "Research Scientist, Gemini"). A byline title from discover counts.
+   - `role`: coarse bucket: researcher · engineer · pm · architect · manager.
+   - `about`: 1–2 plain sentences on what they work on now and why they matter to the frontier.
+   - `focus`: 2–5 short areas of interest (e.g. `[evals, agents, interpretability]`).
+   - `notable`: up to 4 accomplishments a reader would recognize: papers led, products shipped, repos, roles held. Cite nothing you couldn't confirm.
+6. Write the file (candidates → `people/_candidates/<id>/`, roster updates → `people/<id>/`):
 
 ```yaml
 name: Lauren Tan
 aliases: []
 lab: OpenAI
 role: engineer
+title: Member of Technical Staff
+about: Builds agent tooling at OpenAI; talks often about shipping agents and evals as product specs.
+focus: [agents, evals, developer tools]
+notable:
+  - led <project>
+  - author of <widely-read post>
 x: <handle>
 gh: <handle>
 yt: UC...
