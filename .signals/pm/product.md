@@ -2,7 +2,7 @@
 ## Brief
 - core loop: discover → confident people auto-join the roster, uncertain ones wait → feed for last N days; remove anyone, it sticks (pm/product#roster-admission · pm/product#rejected-never-reproposed · pm/product#on-command-feed)
 - profile: who they are (title, about, focus, notable) travels with every card and feed heading (pm/product#profile-about)
-- the moment: a per-person list of linked events you hadn't seen (pm/product#feed-is-events)
+- the moment: a per-person list of linked events you hadn't seen, newest first (pm/product#feed-is-events)
 - gate: only employees with frontier presence (pm/product#presence-gate)
 - non-goals: scheduling, active/inactive checkups, signals format (pm/product#on-command-feed)
 
@@ -15,10 +15,10 @@ Feed runs on command with a `--days N` window. No schedule, no active/inactive c
 - serves: ceo/business#pilot-four-labs · code: cli · by: dev · 2026-11-28
 
 ## feed-is-events
-Feed = events grouped per person, each with a link: blog post, video, podcast, tweet, repo activity, appearance. Pilot feed types: youtube, podcast, blog post, tweet.
-- why: per-person watch; links lead to the source
-- not: summaries without links · github in pilot (later)
-- serves: ceo/business#watch-second-order · code: src/feed/* · by: dev · 2026-11-28
+Feed = events grouped per person, each with a link: blog post, video, podcast, tweet, repo activity, appearance. Newest first: people ordered by their newest event, each person's events newest first (markdown feed and feed page alike). Pilot feed types: youtube, podcast, blog post, tweet.
+- why: per-person watch; links lead to the source; what's new reads first
+- not: summaries without links · github in pilot (later) · people in roster/id order (replaced 2026-11-28: recent got buried) · one flat ungrouped list (breaks per-person watch)
+- serves: ceo/business#watch-second-order · code: src/feed/* · 2ndorder.py · src/view.py · by: dev · 2026-11-28
 
 ## presence-gate
 A candidate enters the roster only with frontier presence, checked by a quick websearch on the person (same search resolves their handles).

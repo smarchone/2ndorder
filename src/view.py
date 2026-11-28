@@ -43,14 +43,28 @@ ul{list-style:none;margin:0;padding:0}
 .s{color:var(--mute);font-size:12.6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .l{color:var(--mute)}
 section.lab{display:none}section.lab.on{display:block}
-@media(max-width:1000px){section.lab{display:block}}
 .others{color:var(--mute);font-size:12.6px}.others li{margin:0 0 12px}.others li .n{color:var(--ink)}
 nav{position:fixed;top:72px;left:calc(50% - 310px - 190px);width:150px;display:flex;flex-direction:column;gap:2px;font-size:12.6px}
 nav a{display:flex;justify-content:space-between;padding:4px 10px;border-radius:6px;color:var(--mute)}
 nav a:hover{text-decoration:none;color:var(--ink);background:var(--hover)}
 nav a.ex{padding-left:22px;font-size:11.7px}nav a.o{margin-top:10px}
 nav a.on{color:var(--accent);background:var(--hover)}nav .c{color:var(--faint);font-variant-numeric:tabular-nums}
-@media(max-width:1000px){nav{display:none}}
+@media(max-width:1000px){
+nav{position:sticky;top:0;left:auto;width:auto;z-index:2;flex-direction:row;gap:6px;overflow-x:auto;scrollbar-width:none;
+  margin:20px -18px 0;padding:10px 18px;background:var(--bg);font-size:12.6px}
+nav::-webkit-scrollbar{display:none}
+nav a{flex:0 0 auto;gap:6px;padding:5px 12px;border-radius:999px;background:var(--hover)}nav a.o{margin-top:0}
+section.lab h2{margin-top:18px}
+}
+@media(max-width:600px){
+main{padding:28px 18px 80px}
+.tabs{margin-bottom:20px;font-size:13.5px;gap:20px}
+.s,.ps details[open] summary .s{white-space:normal}
+.new li{gap:10px}.new .d{flex:0 0 28px}
+.it{white-space:normal;overflow:visible}
+.new .k{display:none}
+.ps details[open]{margin-left:-12px;margin-right:-12px;padding:0 12px}
+}
 .tabs{display:flex;gap:16px;margin:0 0 28px;font-size:12.6px;color:var(--mute)}.tabs a.on{color:var(--accent)}
 .fp{margin:36px 0 0}.fp .n{font-weight:500}.fp .ab{color:var(--mute);font-size:12.6px;margin:2px 0 8px}
 .fp .new{margin-top:6px}.k{color:var(--faint);font-size:12.6px;white-space:nowrap}
@@ -152,10 +166,11 @@ def page(roster, candidates, rejected, today=None):
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Roster</title>
 <style>
-{_CSS}</style></head><body>{minimap}<main>
+{_CSS}</style></head><body><main>
 {_tabs("roster")}
 <h1>Roster</h1>
 <p class="sub">{len(people)} people</p>
+{minimap}
 {blocks}
 {f'<section class="lab others" data-lab="others"><h2>Others <span class="c">{n_others}{f" · {len(candidates)} waiting" if candidates else ""}</span></h2><ul>{others}</ul></section>' if others else ""}
 </main>
@@ -169,7 +184,8 @@ const show = id => {{
 }};
 links.forEach(a => a.addEventListener("click", ev => {{ ev.preventDefault(); history.replaceState(null, "", a.hash); show(a.hash.slice(1)); place(); }}));
 const nav = document.querySelector("nav");
-const place = () => {{ const cur = document.querySelector("section.lab.on"); if (nav && cur) nav.style.top = Math.max(24, cur.getBoundingClientRect().top - 4) + "px"; }};
+const narrow = matchMedia("(max-width:1000px)");
+const place = () => {{ if (narrow.matches) {{ if (nav) nav.style.top = ""; return; }} const cur = document.querySelector("section.lab.on"); if (nav && cur) nav.style.top = Math.max(24, cur.getBoundingClientRect().top - 4) + "px"; }};
 addEventListener("scroll", place, {{passive: true}}); addEventListener("resize", place); addEventListener("load", place);
 show(location.hash.slice(1)); place();
 </script></body></html>

@@ -6,3 +6,21 @@ Operator surface is two skill commands: /discover → /feed. /approve is optiona
 - why: with auto-admission the human step is the exception, not the loop
 - not: cli-only operation · editing yaml by hand · three-step loop with mandatory approval (replaced 2026-11-28: approval is optional)
 - serves: pm/product#roster-admission · code: .agents/skills/** · OPERATOR.md · by: dev+agent · 2026-11-28
+
+## local-pages
+Two local pages, linked by tabs: out/roster.html (people) and out/feed.html (the last /feed run, newest first). Every feed run rebuilds both. Roster shows one lab at a time, picked in the minimap (Others = candidates + rejected); no this-week list on the roster, recent items live on the feed page. Narrow screens (<1000px): the minimap becomes a sticky row of lab tabs, still one lab at a time; text wraps instead of truncating.
+- why: roster = who, feed = what's new; one lab keeps the page short
+- not: all labs on one long page (replaced 2026-11-28: too long) · this-week list on roster (duplicates the feed page) · all labs on narrow screens (replaced 2026-11-28: long, unusable on phones)
+- serves: pm/ui#operator-commands · pm/product#feed-is-events · code: src/view.py · 2ndorder.py · by: dev · 2026-11-28
+
+## accent-from-docs
+Pages use the docs accent (#aab4ff dark, #5b67c9 light) only for what's active or new: current tab and lab, item dates, last-heard ≤7 days, open profile name, focus tags, socials links.
+- why: one visual identity with the docs page; color = attention, used sparingly
+- not: accent on everything (loses signal)
+- serves: pm/ui#local-pages · code: src/view.py · by: dev · 2026-11-28
+
+## profile-card
+An expanded roster person is a card: about · focus tags · Notable · Recent (last 3 events, linked) · socials footer.
+- why: judge who someone is and what they did lately without leaving the roster (pm/product#profile-about)
+- not: about + notable only (thin, no recent activity)
+- serves: pm/product#profile-about · pm/ui#local-pages · code: src/view.py · by: agent · 2026-11-28
