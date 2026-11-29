@@ -8,7 +8,7 @@ Operator surface is two skill commands: /discover → /feed. /approve is optiona
 - serves: pm/product#roster-admission · code: .agents/skills/** · OPERATOR.md · by: dev+agent · 2026-11-28
 
 ## local-pages
-Two local pages, linked by tabs: out/roster.html (people) and out/feed.html (the last /feed run, newest first). Every feed run rebuilds both. Roster shows one lab at a time, picked in the minimap (Others = candidates + rejected); no this-week list on the roster, recent items live on the feed page. Narrow screens (<1000px): the minimap becomes a sticky row of lab tabs, still one lab at a time; text wraps instead of truncating.
+Two local pages, linked by tabs: out/roster.html (people) and out/feed.html (the last /feed run, newest first, concise: name · lab · title, then items). Plus one shared profile page, out/person.html#<id> (data inline, rendered by id): the profile (about, focus, notable, socials) and their scoped feed (whole event log, newest first), linked from feed names and a Profile link on roster cards. Every feed run rebuilds all of them. Roster shows one lab at a time, picked in the minimap (Others = candidates + rejected); no this-week list on the roster, recent items live on the feed page. Narrow screens (<1000px): the minimap becomes a sticky row of lab tabs, still one lab at a time; text wraps instead of truncating.
 - why: roster = who, feed = what's new; one lab keeps the page short
 - not: all labs on one long page (replaced 2026-11-28: too long) · this-week list on roster (duplicates the feed page) · all labs on narrow screens (replaced 2026-11-28: long, unusable on phones)
 - serves: pm/ui#operator-commands · pm/product#feed-is-events · code: src/view.py · 2ndorder.py · by: dev · 2026-11-28
@@ -20,7 +20,7 @@ Pages use the docs accent (#aab4ff dark, #5b67c9 light) only for what's active o
 - serves: pm/ui#local-pages · code: src/view.py · by: dev · 2026-11-28
 
 ## profile-card
-An expanded roster person is a card: about · focus tags · Notable · Recent (last 3 events, linked) · socials footer.
+An expanded roster person is a card: about · focus tags · Notable · Recent (last 3 events, linked) · footer with Profile + socials.
 - why: judge who someone is and what they did lately without leaving the roster (pm/product#profile-about)
 - not: about + notable only (thin, no recent activity)
 - serves: pm/product#profile-about · pm/ui#local-pages · code: src/view.py · by: agent · 2026-11-28

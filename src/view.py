@@ -5,6 +5,7 @@ Built for a glance: people by lab (this week's items live on the feed page)
 (click a name: why they matter + their socials; right edge = last heard from). One lab shows at a time, picked
 in the minimap; candidates and rejected people are under Others.
 """
+import json
 import re
 from datetime import date
 from html import escape as e
@@ -49,30 +50,46 @@ nav a{display:flex;justify-content:space-between;padding:4px 10px;border-radius:
 nav a:hover{text-decoration:none;color:var(--ink);background:var(--hover)}
 nav a.ex{padding-left:22px;font-size:11.7px}nav a.o{margin-top:10px}
 nav a.on{color:var(--accent);background:var(--hover)}nav .c{color:var(--faint);font-variant-numeric:tabular-nums}
+.brand{position:fixed;top:76px;left:calc(50% - 310px - 190px);width:150px;padding:0 10px;display:inline-flex;align-items:center;gap:7px;font-size:14.4px;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+.brand:hover{text-decoration:none;opacity:.85}
+.brand svg{width:20px;height:20px;display:block;flex:none}
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.tabs{display:flex;gap:16px;margin:0;flex:none;font-size:12.6px;color:var(--mute)}.tabs a.on{color:var(--accent)}
 @media(max-width:1000px){
 nav{position:sticky;top:0;left:auto;width:auto;z-index:2;flex-direction:row;gap:6px;overflow-x:auto;scrollbar-width:none;
   margin:20px -18px 0;padding:10px 18px;background:var(--bg);font-size:12.6px}
 nav::-webkit-scrollbar{display:none}
 nav a{flex:0 0 auto;gap:6px;padding:5px 12px;border-radius:999px;background:var(--hover)}nav a.o{margin-top:0}
 section.lab h2{margin-top:18px}
+.brand{position:static;width:auto;padding:0;margin:0 0 14px}
 }
 @media(max-width:600px){
 main{padding:28px 18px 80px}
-.tabs{margin-bottom:20px;font-size:13.5px;gap:20px}
+.head{flex-wrap:wrap;gap:8px 16px}
+.tabs{font-size:13.5px;gap:20px}
 .s,.ps details[open] summary .s{white-space:normal}
 .new li{gap:10px}.new .d{flex:0 0 28px}
 .it{white-space:normal;overflow:visible}
 .new .k{display:none}
 .ps details[open]{margin-left:-12px;margin-right:-12px;padding:0 12px}
 }
-.tabs{display:flex;gap:16px;margin:0 0 28px;font-size:12.6px;color:var(--mute)}.tabs a.on{color:var(--accent)}
 .fp{margin:36px 0 0}.fp .n{font-weight:500}.fp .ab{color:var(--mute);font-size:12.6px;margin:2px 0 8px}
-.fp .new{margin-top:6px}.k{color:var(--faint);font-size:12.6px;white-space:nowrap}
+.fp .new{margin-top:6px}.pf{margin-top:28px}.k{color:var(--faint);font-size:12.6px;white-space:nowrap}
 """
 
+_LOGO = (
+    '<a class="brand" href="roster.html" aria-label="2ndorder">'
+    '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">'
+    '<circle cx="6" cy="18" r="2.2" fill="currentColor"/>'
+    '<path d="M6 11.5 A6.5 6.5 0 0 1 12.5 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".32"/>'
+    '<path d="M6 5.5 A12.5 12.5 0 0 1 18.5 18" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/>'
+    '</svg><span>2ndorder</span></a>'
+)
 
-def _tabs(on):
-    return '<p class="tabs">' + "".join(f'<a href="{f}.html"{' class="on"' if f == on else ""}>{t}</a>' for f, t in [("roster", "Roster"), ("feed", "Last feed")]) + "</p>"
+
+def _header(on, title, sub):
+    links = "".join(f'<a href="{f}.html"{' class="on"' if f == on else ""}>{t}</a>' for f, t in [("roster", "Roster"), ("feed", "Last feed")])
+    return f'{_LOGO}<header class="head"><div><h1>{title}</h1><p class="sub">{sub}</p></div><p class="tabs">{links}</p></header>'
 
 
 def _text(x):  # yaml turns "a: b" list items into dicts; show them as written
@@ -101,7 +118,11 @@ def _site(feed):  # a blog feed url → the blog itself
 
 
 def _socials(p):
-    """Their online presence only (never the evidence url discover found them by)."""
+    return " · ".join(f'<a href="{e(u)}">{k}</a>' for k, u in _links(p))
+
+
+def _links(p):
+    """Their online presence only (never the evidence url discover found them by): [(label, url)]."""
     out = []
     if p.get("x"):
         out.append(("X", f'https://x.com/{p["x"]}'))
@@ -111,7 +132,7 @@ def _socials(p):
         out.append(("Blog", _site(p["blog"])))
     if p.get("yt"):
         out.append(("YouTube", f'https://www.youtube.com/channel/{p["yt"]}'))
-    return " · ".join(f'<a href="{e(u)}">{k}</a>' for k, u in out)
+    return out
 
 
 def _person(pid, p, ev, today):
@@ -126,7 +147,7 @@ def _person(pid, p, ev, today):
     focus = "".join(f'<span class="tag">{e(_text(f))}</span>' for f in p.get("focus") or [])
     recent = "".join(f'<li><span class="d">{_ago(x["at"], today)}</span><a class="it" href="{e(x["url"])}">{e(x["title"])}</a>'
                      f'<span class="k">{e(x["kind"])}</span></li>' for x in ev[:3])
-    socials = _socials(p)
+    socials = " · ".join(x for x in [f'<a href="person.html#{e(pid)}">Profile</a>', _socials(p)] if x)
     body = (f'<p class="ab">{e(p["about"])}</p>' if p.get("about") else "") + \
            (f'<div class="tags">{focus}</div>' if focus else "") + \
            (f'<div class="lbl">Notable</div><ul class="nb">{notable}</ul>' if notable else "") + \
@@ -167,9 +188,7 @@ def page(roster, candidates, rejected, today=None):
 <title>Roster</title>
 <style>
 {_CSS}</style></head><body><main>
-{_tabs("roster")}
-<h1>Roster</h1>
-<p class="sub">{len(people)} people</p>
+{_header("roster", "Roster", f"{len(people)} people")}
 {minimap}
 {blocks}
 {f'<section class="lab others" data-lab="others"><h2>Others <span class="c">{n_others}{f" · {len(candidates)} waiting" if candidates else ""}</span></h2><ul>{others}</ul></section>' if others else ""}
@@ -185,7 +204,7 @@ const show = id => {{
 links.forEach(a => a.addEventListener("click", ev => {{ ev.preventDefault(); history.replaceState(null, "", a.hash); show(a.hash.slice(1)); place(); }}));
 const nav = document.querySelector("nav");
 const narrow = matchMedia("(max-width:1000px)");
-const place = () => {{ if (narrow.matches) {{ if (nav) nav.style.top = ""; return; }} const cur = document.querySelector("section.lab.on"); if (nav && cur) nav.style.top = Math.max(24, cur.getBoundingClientRect().top - 4) + "px"; }};
+const place = () => {{ if (narrow.matches) {{ if (nav) nav.style.top = ""; return; }} const cur = document.querySelector("section.lab.on"); if (nav && cur) nav.style.top = Math.max(112, cur.getBoundingClientRect().top - 4) + "px"; }};
 addEventListener("scroll", place, {{passive: true}}); addEventListener("resize", place); addEventListener("load", place);
 show(location.hash.slice(1)); place();
 </script></body></html>
@@ -203,17 +222,57 @@ def feed_page(last, today=None):
         sub = " · ".join(x for x in [_lab(p), p.get("title") or p.get("role")] if x)
         items = "".join(f'<li><span class="d">{_ago(x["at"], today)}</span><a class="it" href="{e(x["url"])}">{e(x["title"])}</a>'
                         f'<span class="k">{e(x["kind"])}</span></li>' for x in ev)
-        blocks += (f'<section class="fp"><div class="r"><span class="n">{e(p.get("name", g["id"]))}</span></div><div class="s">{e(sub)}</div>'
-                   + (f'<p class="ab">{e(p["about"])}</p>' if p.get("about") else "") + f'<ul class="new">{items}</ul></section>')
+        blocks += (f'<section class="fp"><div class="r"><a class="n" href="person.html#{e(g["id"])}">{e(p.get("name", g["id"]))}</a></div>'
+                   f'<div class="s">{e(sub)}</div><ul class="new">{items}</ul></section>')
     sub = f'{e(last["title"].removeprefix("Feed · "))} · {n} items' if last else "No feed run yet. Run /feed."
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Last feed</title>
 <style>
 {_CSS}</style></head><body><main>
-{_tabs("feed")}
-<h1>Last feed</h1>
-<p class="sub">{sub}</p>
+{_header("feed", "Last feed", sub)}
 {blocks or ('<p class="sub">Nothing in that window.</p>' if last else "")}
 </main></body></html>
+"""
+
+
+def person_page(roster, today=None):
+    """One shared page for every person: out/person.html#<id> shows that profile and its scoped feed (whole log,
+    newest first). Data sits inline as JSON (works from file://, no fetch); a little JS renders the one in the hash."""
+    today = date.fromisoformat(today) if isinstance(today, str) else today or date.today()
+    data = {}
+    for pid, p, ev in roster:
+        data[pid] = {"name": p.get("name", pid), "sub": " · ".join(x for x in [_lab(p), p.get("title") or p.get("role")] if x),
+                     "about": p.get("about") or "", "focus": [_text(f) for f in p.get("focus") or []],
+                     "notable": [_text(n) for n in p.get("notable") or []], "socials": _links(p),
+                     "events": [{"at": x["at"], "ago": _ago(x["at"], today), "title": x["title"], "url": x["url"], "kind": x["kind"]}
+                                for x in sorted(ev, key=lambda x: x["at"], reverse=True)]}
+    blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Person</title>
+<style>
+{_CSS}</style></head><body><main>
+{_header("", '<span id="name"></span>', '<span id="sub"></span>')}
+<div class="b pf" id="body"></div>
+</main>
+<script id="data" type="application/json">{blob}</script>
+<script>
+const P = JSON.parse(document.getElementById("data").textContent);
+const h = s => String(s).replace(/[&<>"']/g, c => ({{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}})[c]);
+const show = () => {{
+  const id = decodeURIComponent(location.hash.slice(1)), p = P[id];
+  const $ = x => document.getElementById(x);
+  if (!p) {{ $("name").textContent = "Not in roster"; $("sub").textContent = id; $("body").innerHTML = ""; document.title = "Person"; return; }}
+  document.title = p.name; $("name").textContent = p.name; $("sub").textContent = p.sub;
+  const items = p.events.map(x => `<li><span class="d" title="${{h(x.at)}}">${{h(x.ago)}}</span><a class="it" href="${{h(x.url)}}">${{h(x.title)}}</a><span class="k">${{h(x.kind)}}</span></li>`).join("");
+  $("body").innerHTML =
+    (p.about ? `<p class="ab">${{h(p.about)}}</p>` : "") +
+    (p.focus.length ? `<div class="tags">${{p.focus.map(f => `<span class="tag">${{h(f)}}</span>`).join("")}}</div>` : "") +
+    (p.notable.length ? `<div class="lbl">Notable</div><ul class="nb">${{p.notable.map(n => `<li>${{h(n)}}</li>`).join("")}}</ul>` : "") +
+    (p.socials.length ? `<p class="so">${{p.socials.map(([k, u]) => `<a href="${{h(u)}}">${{h(k)}}</a>`).join(" · ")}}</p>` : "") +
+    `<div class="lbl">Feed · ${{p.events.length}}</div>` + (items ? `<ul class="new">${{items}}</ul>` : `<p class="sub">Nothing fetched yet.</p>`);
+}};
+addEventListener("hashchange", show); show();
+</script></body></html>
 """

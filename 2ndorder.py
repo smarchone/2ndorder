@@ -10,11 +10,15 @@
   ./2ndorder.py admit                      apply config.yaml: auto-admit confident candidates
   ./2ndorder.py approve <id> [<id> ...]    move profiled candidates into the roster
   ./2ndorder.py reject <id> [--why ...]    candidate or roster person → people/_rejected/ (never back)
-  ./2ndorder.py fetch [--days 7] [--only id]   run fetchers, append new events
+  ./2ndorder.py fetch [--days 7] [--since D] [--only id]
+                                           run fetchers from each person's last_fetched (−3d overlap),
+                                           or --days back if never fetched; --since forces a backfill
   ./2ndorder.py add <id> '<event json>'    append one event (used by skills, e.g. tweets)
-  ./2ndorder.py feed [--days 7] [--new]    render out/feed-<date>.md
-  ./2ndorder.py roster [--open]            render out/roster.html + out/feed.html (roster, last feed)
+  ./2ndorder.py feed [--days 7] [--new]    render out/feed.html (and print the items)
+  ./2ndorder.py roster [--open]            render out/roster.html + out/feed.html + out/person.html#<id> (profiles)
 
+Roster layout: people/<lab>/<id>/{profile.yaml, events.jsonl, state.yaml}, lab = the lab someone is
+known for (ex-Anthropic → anthropic). people/index.md is regenerated on every run.
 The /discover skill runs `discover`, adds websearch + linkedin, and profiles candidates.
 profile and tweets are skills too (.agents/skills/, any agent; see AGENTS.md).
 """
@@ -39,6 +43,8 @@ CANDS = PEOPLE / "_candidates"
 REJECTED = PEOPLE / "_rejected"  # kept so discover never proposes them again
 CONFIG = ROOT / "config.yaml"
 IDENTITY = {"low": 0, "medium": 1, "high": 2}
+LABS = {"anthropic": "anthropic", "openai": "openai", "google deepmind": "deepmind", "deepmind": "deepmind", "xai": "xai"}
+OVERLAP = 3  # days re-fetched before last_fetched, for late-indexed items (url dedup absorbs repeats)
 
 
 def config():
@@ -56,10 +62,69 @@ def now():
     return datetime.now(timezone.utc).replace(microsecond=0)
 
 
+def bucket(p):
+    """Lab folder for a profile: the lab someone is known for, so moving jobs never moves the folder."""
+    lab = (p.get("lab") or "").lower().removeprefix("ex-").strip()
+    return LABS.get(lab, "other")
+
+
 def roster():
-    for d in sorted(PEOPLE.iterdir()):
+    for d in sorted(PEOPLE.glob("[!_]*/*/profile.yaml"), key=lambda f: (f.parent.parent.name, f.parent.name)):
+        yield d.parent.name, d.parent, yaml.safe_load(d.read_text())
+
+
+def find(pid):
+    return next((d for i, d, _ in roster() if i == pid), None)
+
+
+def place(src, pid):
+    """Move a person folder into its lab bucket. Returns the new path."""
+    dst = PEOPLE / bucket(yaml.safe_load((src / "profile.yaml").read_text()) or {}) / pid
+    if dst != src:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(src, dst)
+    return dst
+
+
+def tidy():
+    """Flat people/<id>/ (old layout) or a lab change → move into people/<lab>/<id>/."""
+    if not PEOPLE.exists():
+        return
+    for d in list(PEOPLE.iterdir()):
         if d.is_dir() and not d.name.startswith("_") and (d / "profile.yaml").exists():
-            yield d.name, d, yaml.safe_load((d / "profile.yaml").read_text())
+            print(f"  moved {d.name} → {place(d, d.name).parent.name}/", file=sys.stderr)
+    for pid, d, p in list(roster()):
+        if d.parent.name != bucket(p):
+            print(f"  moved {pid} → {place(d, pid).parent.name}/", file=sys.stderr)
+    for lab in PEOPLE.iterdir():  # drop emptied lab folders
+        if lab.is_dir() and not lab.name.startswith("_") and not any(lab.iterdir()):
+            lab.rmdir()
+
+
+def state(d):
+    f = d / "state.yaml"
+    return (yaml.safe_load(f.read_text()) or {}) if f.exists() else {}
+
+
+def write_index():
+    """people/index.md: who is tracked, per lab, and how fresh each person is."""
+    if not PEOPLE.exists():
+        return
+    by_lab = {}
+    for pid, d, p in roster():
+        by_lab.setdefault(d.parent.name, []).append((pid, d, p))
+    count = lambda base: sum(1 for x in base.glob("*/profile.yaml")) if base.exists() else 0
+    lines = ["# People", "", f"_generated {now().isoformat()} · edit profiles, not this file_", ""]
+    for lab, rows in sorted(by_lab.items()):
+        lines += [f"## {lab} · {len(rows)}", "", "| person | lab | title | last fetched | events | latest |", "|---|---|---|---|---|---|"]
+        for pid, d, p in rows:
+            ev = log(d)
+            latest = max((e["at"] for e in ev), default="")
+            lines.append(f'| [{p.get("name", pid)}]({lab}/{pid}/profile.yaml) | {p.get("lab") or ""} | {p.get("title") or p.get("role") or ""} '
+                         f'| {state(d).get("last_fetched", "never")} | {len(ev)} | {latest} |')
+        lines.append("")
+    lines += [f"candidates: {count(CANDS)} · rejected: {count(REJECTED)}", ""]
+    (PEOPLE / "index.md").write_text("\n".join(lines))
 
 
 def log(d):
@@ -100,7 +165,7 @@ def slug(name):
 
 def known_names():
     seen = set()
-    for d in [*PEOPLE.glob("[!_]*/profile.yaml"), *CANDS.glob("*/profile.yaml"), *REJECTED.glob("*/profile.yaml")]:
+    for d in [*PEOPLE.glob("[!_]*/*/profile.yaml"), *CANDS.glob("*/profile.yaml"), *REJECTED.glob("*/profile.yaml")]:
         p = yaml.safe_load(d.read_text()) or {}
         seen |= {n.lower() for n in [p.get("name", ""), *p.get("aliases", [])]}
         seen.add(d.parent.name)
@@ -147,16 +212,15 @@ def cmd_candidates(a):
 
 def cmd_approve(a):
     for pid in a.ids:
-        src, dst = CANDS / pid, PEOPLE / pid
+        src = CANDS / pid
         if not src.exists():
             sys.exit(f"no candidate {pid}")
-        if dst.exists():
+        if find(pid):
             sys.exit(f"{pid} already in roster")
         score = (yaml.safe_load((src / "profile.yaml").read_text()).get("presence") or {}).get("score")
         if score is None and not a.force:  # presence gate: no roster entry without a presence check
             sys.exit(f"{pid} is unprofiled; run /profile {pid} first (or --force)")
-        shutil.move(src, dst)
-        print(f"approved {pid}")
+        print(f"approved {pid} → {place(src, pid).parent.name}/")
 
 
 def cmd_admit(a):
@@ -180,7 +244,7 @@ def cmd_admit(a):
         elif IDENTITY.get(ident, 0) < IDENTITY[c["min_identity"]]:
             waiting.append((d.name, f"identity {ident}"))
         elif not a.dry_run:
-            shutil.move(d, PEOPLE / d.name)
+            place(d, d.name)
             admitted.append(d.name)
         else:
             admitted.append(d.name)
@@ -194,8 +258,8 @@ def cmd_admit(a):
 def cmd_reject(a):
     REJECTED.mkdir(parents=True, exist_ok=True)
     for pid in a.ids:
-        src = CANDS / pid if (CANDS / pid).exists() else PEOPLE / pid  # candidate, or remove from roster
-        if pid.startswith("_") or not (src / "profile.yaml").exists():
+        src = CANDS / pid if (CANDS / pid).exists() else find(pid)  # candidate, or remove from roster
+        if pid.startswith("_") or not src or not (src / "profile.yaml").exists():
             sys.exit(f"no candidate or roster person {pid}")
         prof = yaml.safe_load((src / "profile.yaml").read_text())
         prof["rejected"] = {"on": date.today().isoformat(), **({"why": a.why} if a.why else {})}
@@ -206,25 +270,36 @@ def cmd_reject(a):
 
 def cmd_fetch(a):
     appearances.WATCH = yaml.safe_load((ROOT / "watch.yaml").read_text()) or []
-    total = 0
+    total, today = 0, date.today()
     for pid, d, p in roster():
         if a.only and pid not in a.only:
             continue
-        events = []
+        st = state(d)
+        if a.since:
+            since = date.fromisoformat(a.since)
+        elif st.get("last_fetched"):
+            since = date.fromisoformat(str(st["last_fetched"])) - timedelta(days=OVERLAP)
+        else:
+            since = today - timedelta(days=a.days)
+        days = max((today - since).days, 1)
+        events, ok = [], True
         for f in FETCHERS:
             try:
-                events += f.fetch(p, a.days)
+                events += f.fetch(p, days)
             except Exception as ex:  # one broken feed must not stop the run
+                ok = False
                 print(f"  ! {pid} {f.__name__.split('.')[-1]}: {ex}", file=sys.stderr)
         new = append(d, events)
+        if ok:  # checkpoint only when every source answered, so a failed one doesn't skip days
+            (d / "state.yaml").write_text(yaml.safe_dump({**st, "last_fetched": today.isoformat()}))
         total += len(new)
-        print(f"{pid:24} {len(new)} new")
+        print(f"{pid:24} since {since}  {len(new)} new{'' if ok else '  (not checkpointed)'}")
     print(f"{total} new events")
 
 
 def cmd_add(a):
-    d = PEOPLE / a.id
-    if not d.exists():
+    d = find(a.id)
+    if not d:
         sys.exit(f"{a.id} not in roster")
     e = json.loads(a.event)
     missing = {"kind", "title", "url", "at", "via"} - e.keys()
@@ -248,8 +323,6 @@ def cmd_feed(a):
     for pid, p, ev in groups:
         head = " · ".join(x for x in [p["name"], p.get("lab"), p.get("title") or p.get("role")] if x)
         lines.append(f"## {head}")
-        if p.get("about"):
-            lines.append(f'_{p["about"]}_')
         for e in ev:
             via = ", ".join(e["via"])
             lines.append(f'- {ICON.get(e["kind"], "•")} {e["kind"]} · [{e["title"]}]({e["url"]}) ({e["at"][5:]}) via {via}')
@@ -257,14 +330,12 @@ def cmd_feed(a):
     if not groups:
         lines.append("_nothing in this window._")
     OUT.mkdir(exist_ok=True)
-    out = OUT / f"feed-{date.today()}.md"
-    out.write_text("\n".join(lines) + "\n")
     LAST_FEED.write_text(json.dumps({"title": title, "at": now().isoformat(),
                                      "people": [{"id": pid, "profile": p, "events": ev} for pid, p, ev in groups]}, default=str))
     LAST.write_text(now().isoformat())
     print("\n".join(lines))
-    print(f"→ {out.relative_to(ROOT)}")
     render_pages()
+    print("→ out/feed.html")
 
 
 def render_pages():
@@ -276,6 +347,8 @@ def render_pages():
     (OUT / "roster.html").write_text(view.page([(pid, p, log(d)) for pid, d, p in roster()], folder(CANDS), folder(REJECTED)))
     last = json.loads(LAST_FEED.read_text()) if LAST_FEED.exists() else None
     (OUT / "feed.html").write_text(view.feed_page(last))
+    shutil.rmtree(OUT / "p", ignore_errors=True)  # old per-person pages
+    (OUT / "person.html").write_text(view.person_page([(pid, p, log(d)) for pid, d, p in roster()]))
     return OUT / "roster.html"
 
 
@@ -295,12 +368,14 @@ def main():
     s = sub.add_parser("approve"); s.add_argument("ids", nargs="+"); s.add_argument("--force", action="store_true"); s.set_defaults(fn=cmd_approve)
     s = sub.add_parser("admit"); s.add_argument("--dry-run", action="store_true"); s.set_defaults(fn=cmd_admit)
     s = sub.add_parser("reject"); s.add_argument("ids", nargs="+"); s.add_argument("--why"); s.set_defaults(fn=cmd_reject)
-    s = sub.add_parser("fetch"); s.add_argument("--days", type=int, default=7); s.add_argument("--only", nargs="*"); s.set_defaults(fn=cmd_fetch)
+    s = sub.add_parser("fetch"); s.add_argument("--days", type=int, default=7); s.add_argument("--since"); s.add_argument("--only", nargs="*"); s.set_defaults(fn=cmd_fetch)
     s = sub.add_parser("add"); s.add_argument("id"); s.add_argument("event"); s.set_defaults(fn=cmd_add)
     s = sub.add_parser("feed"); s.add_argument("--days", type=int, default=7); s.add_argument("--new", action="store_true"); s.set_defaults(fn=cmd_feed)
     s = sub.add_parser("roster"); s.add_argument("--open", action="store_true"); s.set_defaults(fn=cmd_roster)
     a = ap.parse_args()
+    tidy()
     a.fn(a)
+    write_index()
 
 
 if __name__ == "__main__":

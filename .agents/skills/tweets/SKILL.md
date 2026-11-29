@@ -7,7 +7,7 @@ description: Best-effort fetch of recent notable tweets for roster people via we
 
 No X API and no scraping X. Recall is low by design: we only want tweets that got picked up.
 
-For each person in `people/<id>/` with an `x:` handle (in parallel, default `--days 7`):
+For each roster person (`people/<lab>/<id>/`, listed in `people/index.md`) with an `x:` handle (in parallel, default `--days 7`):
 
 1. If the `last30days` tool is installed, try it with that X handle / name first. Otherwise, or if it finds nothing, run one web search with your agent's search tool: `site:x.com/<handle>` limited to recent results.
 2. Keep only tweets dated within the window that say something substantive about frontier work (skip replies, promos, jokes).

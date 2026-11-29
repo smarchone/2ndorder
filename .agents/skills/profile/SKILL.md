@@ -26,7 +26,7 @@ One person, resolved once. The result is cached in `profile.yaml`; don't re-reso
    - `about`: 1–2 plain sentences on what they work on now and why they matter to the frontier.
    - `focus`: 2–5 short areas of interest (e.g. `[evals, agents, interpretability]`).
    - `notable`: up to 4 accomplishments a reader would recognize: papers led, products shipped, repos, roles held. Cite nothing you couldn't confirm.
-6. Write the file (candidates → `people/_candidates/<id>/`, roster updates → `people/<id>/`):
+6. Write the file (candidates → `people/_candidates/<id>/`, roster updates → `people/<lab>/<id>/`; if you change `lab`, the cli moves the folder on its next run):
 
 ```yaml
 name: Lauren Tan

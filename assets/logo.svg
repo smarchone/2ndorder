@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 28" fill="none" role="img" aria-label="2ndorder">
+  <style>
+    .ink { color: #1a1a1a; }
+    .accent { stroke: #5b67c9; }
+    @media (prefers-color-scheme: dark) {
+      .ink { color: #ececea; }
+      .accent { stroke: #aab4ff; }
+    }
+  </style>
+  <g class="ink" transform="translate(2, 2)">
+    <circle cx="6" cy="18" r="2.2" fill="currentColor"/>
+    <path d="M6 11.5 A6.5 6.5 0 0 1 12.5 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".32"/>
+    <path class="accent" d="M6 5.5 A12.5 12.5 0 0 1 18.5 18" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  <text x="30" y="19.5" class="ink" fill="currentColor" font-family="-apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.02em">2ndorder</text>
+</svg>

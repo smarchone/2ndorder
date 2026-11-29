@@ -3,7 +3,7 @@
 - shape: roster sources → candidates → people/ → shared fetchers → event logs → feed (arch/architecture#two-plugin-families); shows + lab blogs in watch.yaml feed both sides (arch/architecture#watch-shows-and-lab-blogs)
 - layers: skills → cli → src/; store writes only via cli (arch/architecture#cli-owns-the-store)
 - build: scripts for exact fetchers (rss), agent skills (SKILL.md, any agent via AGENTS.md) for judgment steps (arch/architecture#hybrid-scripts-and-skills)
-- data: folder per person: profile.yaml + append-only events.jsonl; identity resolved once (arch/architecture#folder-per-person)
+- data: folder per person, bucketed by lab: profile.yaml + append-only events.jsonl + state.yaml (last_fetched); generated people/index.md (arch/architecture#folder-per-person · arch/architecture#fetch-checkpoint)
 - hard lines: no continuous LinkedIn scraping, no crawler (arch/architecture#linkedin-occasional); no paid X API (arch/architecture#tweets-via-websearch); people/ never committed (arch/architecture#people-data-stays-local)
 
 ## Decisions
@@ -15,10 +15,17 @@ Two kinds of pluggable scripts: roster sources emit candidates (name, lab, role,
 - serves: pm/product#feed-is-events · pm/product#presence-gate · code: src/** · by: dev+agent · 2026-11-28
 
 ## folder-per-person
-One folder per approved person: `people/<id>/profile.yaml` + `people/<id>/events.jsonl` (append-only, deduped by url, `seen` date per event). Roster = the folders in `people/`; candidates in `people/_candidates/<id>/`, approval moves the folder. Identity (handles) resolved once by websearch, cached in profile.yaml. `fetch` appends events; `feed --days N` renders from the logs, optionally only events new since last run.
+One folder per approved person, bucketed by lab: `people/<lab>/<id>/profile.yaml` + `events.jsonl` (append-only, deduped by url, `seen` date per event) + `state.yaml` (cli-owned, `last_fetched`). Lab = the lab someone is known for (`lab` field minus `ex-`: anthropic, openai, deepmind, xai, else other); the cli moves a folder if `lab` changes. Ids stay unique across labs. `people/index.md` is regenerated every cli run (per lab: person, title, last fetched, event count, latest). Roster = `people/<lab>/<id>/`; candidates in `people/_candidates/<id>/` and rejected in `people/_rejected/<id>/` stay flat; approval moves the folder into its lab. Identity (handles) resolved once by websearch, cached in profile.yaml. `fetch` appends events; `feed --days N` renders from the logs, optionally only events new since last run.
 - why: per-person history; "new since last run" for free; still plain, hand-editable files
-- not: database · re-resolving identity each run · single roster.yaml (replaced 2026-11-28: no history, unwieldy past ~200) · global event log + SQL views (more moving parts; later, for signals)
+- not: flat `people/<id>/` (replaced 2026-11-29: hard to browse by lab) · bucket by current employer (alumni would move folders) · database · re-resolving identity each run · single roster.yaml (replaced 2026-11-28: no history, unwieldy past ~200) · global event log + SQL views (more moving parts; later, for signals)
 - serves: pm/product#presence-gate · pm/product#feed-is-events · pm/product#roster-admission · code: people/** · by: dev · 2026-11-28
+
+## fetch-checkpoint
+Each person has one `last_fetched` date (`state.yaml`). `fetch` resumes from `last_fetched − 3 days` (late-indexed items; url dedup absorbs repeats), or `--days N` back if never fetched; `--since D` forces a backfill (e.g. a new source). The date advances only when every fetcher succeeded for that person. Within /feed, tweets search from the same per-person `since`. Pipeline today: fetch → events → feed. Summarize + analysis layers are planned in TODO.
+- why: stop refetching what's already in the immutable event log; websearch tweets are the costly part
+- not: per-source checkpoints (more state; revisit if one date hurts) · re-fetching a fixed `--days` window every run (replaced 2026-11-29)
+- revisit: a new source needs backfill often, or a failing source stalls a person's checkpoint
+- serves: arch/architecture#folder-per-person · pm/product#on-command-feed · code: 2ndorder.py · .agents/skills/feed/SKILL.md · by: dev+agent · 2026-11-29
 
 ## hybrid-scripts-and-skills
 Mechanical steps are scripts: fetchers (youtube, podcast, blog via RSS) and roster sources (`src/roster/*`: watch.yaml guests tied to a pilot lab, names recurring in events) that write unprofiled candidates. Judgment steps are agent skills (`.agents/skills/*/SKILL.md`, runnable by any agent via AGENTS.md): discover (runs the roster scripts, adds websearch + linkedin), profile (identity + presence by websearch), tweets (websearch / last30days). Flow: discover → approve (human, profiled only) → fetch → feed.

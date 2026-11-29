@@ -25,7 +25,7 @@ A plain request ("find people at OpenAI", "what did they do this week") maps to 
 
 ## Rules
 
-- Change data only through `./2ndorder.py` (approve, reject, add, fetch, feed). The one exception: the profile skill writes `people/<id>/profile.yaml`.
+- Change data only through `./2ndorder.py` (approve, reject, add, fetch, feed). The one exception: the profile skill writes `people/<lab>/<id>/profile.yaml`. `people/index.md` is generated; don't edit it.
 - Only `./2ndorder.py admit` adds people on its own, following `config.yaml`. Everywhere else, never approve or reject without the operator's answer.
 - Don't commit `people/`. It holds data about real people and is gitignored.
 - LinkedIn: at most 30 profiles per run, and only in the operator's own browser.

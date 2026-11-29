@@ -38,7 +38,7 @@ Labs: `anthropic`, `openai`, `deepmind`, `xai`. Add `linkedin` to also search Li
 /feed --new             # only what appeared since your last feed
 ```
 
-It fetches YouTube, personal blogs, podcast appearances, lab-blog posts naming the person, and tweets, then writes the feed to `out/feed-<date>.md`. People with no activity don't appear.
+It fetches YouTube, personal blogs, podcast appearances, lab-blog posts naming the person, and tweets, then renders the feed to `out/feed.html` (names link to each person's profile and full history). People with no activity don't appear.
 
 ## Optional: `/approve`
 
@@ -71,7 +71,7 @@ You get every RSS event and new guest candidates. You don't get profiling, web s
 
 | symptom | do |
 |---|---|
-| wrong person, wrong handle or wrong lab | `/profile <id>` (or edit `people/<id>/profile.yaml`) |
+| wrong person, wrong handle or wrong lab | `/profile <id>` (or edit `people/<lab>/<id>/profile.yaml`) |
 | `! <id> blog: HTTP Error 404` in fetch output | `/profile <id>` to find the new feed url |
 | someone went quiet or is the wrong person | `/approve remove <id>` |
 | a show keeps coming up in the feed | add it to `watch.yaml`; its guests become candidates |
@@ -80,7 +80,7 @@ You get every RSS event and new guest candidates. You don't get profiling, web s
 ## Good to know
 
 - Only confident matches join on their own. Set `approval: manual` to review everyone.
-- Everything about people lives in `people/`, which git ignores and so stays on your machine.
+- Everything about people lives in `people/`, which git ignores and so stays on your machine. It's bucketed by lab (`people/<lab>/<id>/`), and `people/index.md` lists everyone with their last fetch date.
 - Tweets are best-effort: no X API, so recall is low and results lag a day or two.
 - The same episode on YouTube and in a podcast feed can show up twice.
 - Each person's handles are looked up once and cached, so later feeds don't need to search again.

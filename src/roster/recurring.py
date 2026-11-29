@@ -11,7 +11,7 @@ MIN_HITS = 2
 
 def discover(days):
     hits = defaultdict(list)
-    for f in PEOPLE.glob("[!_]*/events.jsonl"):
+    for f in PEOPLE.glob("[!_]*/*/events.jsonl"):
         for line in f.read_text().splitlines():
             e = json.loads(line)
             for n in names.names(e["title"]):
