@@ -1,6 +1,6 @@
 """Render the roster (out/roster.html) and the last feed run (out/feed.html) as quiet linked pages.
 
-Static files, a little JS for the lab picker, no server, no network. People data never leaves the machine.
+Static files, a little JS for the lab picker (roster: one lab at a time; feed: All or one lab), no server, no network. People data never leaves the machine.
 Built for a glance: people by lab (this week's items live on the feed page)
 (click a name: why they matter + their socials; right edge = last heard from). One lab shows at a time, picked
 in the minimap; candidates and rejected people are under Others.
@@ -73,8 +73,10 @@ main{padding:28px 18px 80px}
 .new .k{display:none}
 .ps details[open]{margin-left:-12px;margin-right:-12px;padding:0 12px}
 }
-.fp{margin:36px 0 0}.fp .n{font-weight:500}.fp .ab{color:var(--mute);font-size:12.6px;margin:2px 0 8px}
-.fp .new{margin-top:6px}.pf{margin-top:28px}.k{color:var(--faint);font-size:12.6px;white-space:nowrap}
+.ff{margin-top:36px}.ff li{display:block;margin:0 0 16px}.ff li.off{display:none}
+.ff .it{display:block;white-space:normal}
+.mt{color:var(--mute);font-size:12.6px;margin-top:2px}.mt a{color:var(--ink);opacity:.8}.mt a:hover{opacity:1}.mt .d{color:var(--accent)}
+.pf{margin-top:28px}.k{color:var(--faint);font-size:12.6px;white-space:nowrap}
 """
 
 _LOGO = (
@@ -101,6 +103,15 @@ def _lab(p):
     ex = lab.startswith("ex-")
     base = lab[3:] if ex else lab
     return ("ex-" if ex else "") + LAB.get(base, base)
+
+
+def _base_lab(p):  # the lab someone is grouped under: current, else the one they left
+    base = (p.get("lab") or "?").removeprefix("ex-")
+    return LAB.get(base, base)
+
+
+def _gid(lab):
+    return re.sub(r"[^a-z0-9]+", "-", lab.lower())
 
 
 def _ago(at, today):
@@ -165,11 +176,10 @@ def page(roster, candidates, rejected, today=None):
     # everyone, grouped by their most recent lab: where they are now, else the lab they left (row says ex-<lab>)
     groups = {}
     for pid, p, ev in people:
-        base = (p.get("lab") or "?").removeprefix("ex-")
-        groups.setdefault(LAB.get(base, base), []).append((pid, p, ev))
+        groups.setdefault(_base_lab(p), []).append((pid, p, ev))
     blocks, nav = "", []
     for lab, ps in sorted(groups.items(), key=lambda g: (-len(g[1]), g[0])):
-        gid = re.sub(r"[^a-z0-9]+", "-", lab.lower())
+        gid = _gid(lab)
         ps.sort(key=lambda r: r[1].get("name", ""))
         ps.sort(key=lambda r: r[2][0]["at"] if r[2] else "", reverse=True)
         blocks += f'<section class="lab" data-lab="{gid}"><h2>{e(lab)} <span class="c">{len(ps)}</span></h2><ul class="ps">{"".join(_person(*r, today) for r in ps)}</ul></section>'
@@ -212,27 +222,57 @@ show(location.hash.slice(1)); place();
 
 
 def feed_page(last, today=None):
-    """last: the saved feed run {title, at, people: [{id, profile, events}]} (or None) → html str. Most recent first."""
+    """last: the saved feed run {title, at, people: [{id, profile, events}]} (or None) → html str.
+    One flat list, newest first. Each item is two rows: the title (linked), then age · author · lab; the author links to
+    their profile;
+    an item shared by two roster people (e.g. one podcast) shows once with both authors."""
     today = date.fromisoformat(today) if isinstance(today, str) else today or date.today()
-    people = sorted((last or {}).get("people", []), key=lambda g: max(x["at"] for x in g["events"]), reverse=True)
-    blocks, n = "", 0
-    for g in people:
-        p, ev = g["profile"], sorted(g["events"], key=lambda x: x["at"], reverse=True)
-        n += len(ev)
-        sub = " · ".join(x for x in [_lab(p), p.get("title") or p.get("role")] if x)
-        items = "".join(f'<li><span class="d">{_ago(x["at"], today)}</span><a class="it" href="{e(x["url"])}">{e(x["title"])}</a>'
-                        f'<span class="k">{e(x["kind"])}</span></li>' for x in ev)
-        blocks += (f'<section class="fp"><div class="r"><a class="n" href="person.html#{e(g["id"])}">{e(p.get("name", g["id"]))}</a></div>'
-                   f'<div class="s">{e(sub)}</div><ul class="new">{items}</ul></section>')
+    items = {}  # url → (event, [(id, profile)])
+    for g in (last or {}).get("people", []):
+        for x in g["events"]:
+            items.setdefault(x["url"], (x, []))[1].append((g["id"], g["profile"]))
+    rows, counts = "", {}
+    for x, who in sorted(items.values(), key=lambda r: r[0]["at"], reverse=True):
+        labs = list(dict.fromkeys(_base_lab(p) for _, p in who))
+        for lab in labs:
+            counts[(_gid(lab), lab)] = counts.get((_gid(lab), lab), 0) + 1
+        authors = ", ".join(f'<a href="person.html#{e(pid)}" title="{e(" · ".join(y for y in [_lab(p), p.get("title") or p.get("role")] if y))}">'
+                            f'{e(p.get("name", pid))}</a>' for pid, p in who)
+        meta = " · ".join([f'<span class="d" title="{e(x["at"])}">{_ago(x["at"], today)}</span>', authors, e(", ".join(labs))])
+        rows += (f'<li data-lab="{" ".join(_gid(l) for l in labs)}"><a class="it" href="{e(x["url"])}">{e(x["title"])}</a>'
+                 f'<div class="mt">{meta}</div></li>')
+    n = len(items)
+    blocks = f'<ul class="new ff">{rows}</ul>' if rows else ""
     sub = f'{e(last["title"].removeprefix("Feed · "))} · {n} items' if last else "No feed run yet. Run /feed."
+    # lab filter: All first (the feed is one newest-first stream), then labs by item count
+    labs = sorted(counts.items(), key=lambda c: (-c[1], c[0][1]))
+    minimap = ("<nav>" + f'<a href="#all">All<span class="c">{n}</span></a>' +
+               "".join(f'<a href="#{gid}">{e(lab)}<span class="c">{c}</span></a>' for (gid, lab), c in labs) + "</nav>") if len(labs) > 1 else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Last feed</title>
 <style>
 {_CSS}</style></head><body><main>
 {_header("feed", "Last feed", sub)}
+{minimap}
 {blocks or ('<p class="sub">Nothing in that window.</p>' if last else "")}
-</main></body></html>
+</main>
+<script>
+// lab filter: All shows everyone, a lab hides the rest (the hash remembers it)
+const links = [...document.querySelectorAll("nav a")], secs = [...document.querySelectorAll(".ff li")];
+const show = id => {{
+  const has = s => s.dataset.lab.split(" ").includes(id);
+  if (!secs.some(has)) id = "all";
+  secs.forEach(s => s.classList.toggle("off", id !== "all" && !has(s)));
+  links.forEach(a => a.classList.toggle("on", a.hash === "#" + id));
+}};
+links.forEach(a => a.addEventListener("click", ev => {{ ev.preventDefault(); history.replaceState(null, "", a.hash); show(a.hash.slice(1)); place(); }}));
+const nav = document.querySelector("nav");
+const narrow = matchMedia("(max-width:1000px)");
+const place = () => {{ if (!nav) return; if (narrow.matches) {{ nav.style.top = ""; return; }} const cur = document.querySelector(".ff"); if (cur) nav.style.top = Math.max(112, cur.getBoundingClientRect().top - 4) + "px"; }};
+addEventListener("scroll", place, {{passive: true}}); addEventListener("resize", place); addEventListener("load", place);
+show(location.hash.slice(1)); place();
+</script></body></html>
 """
 
 
