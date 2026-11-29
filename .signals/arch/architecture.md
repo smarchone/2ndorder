@@ -4,7 +4,7 @@
 - layers: skills → cli → src/; store writes only via cli (arch/architecture#cli-owns-the-store)
 - build: scripts for exact fetchers (rss), agent skills (SKILL.md, any agent via AGENTS.md) for judgment steps (arch/architecture#hybrid-scripts-and-skills)
 - data: folder per person, bucketed by lab: profile.yaml + append-only events.jsonl + state.yaml (last_fetched); generated people/index.md (arch/architecture#folder-per-person · arch/architecture#fetch-checkpoint)
-- hard lines: no continuous LinkedIn scraping, no crawler (arch/architecture#linkedin-occasional); no paid X API (arch/architecture#tweets-via-websearch); people/ never committed (arch/architecture#people-data-stays-local)
+- hard lines: no continuous LinkedIn scraping, no crawler (arch/architecture#linkedin-occasional); no paid X API (arch/architecture#tweets-via-websearch); people/ never committed here, its own repo published only by /deploy (arch/architecture#people-data-stays-local · arch/architecture#deploy-from-origin)
 
 ## Decisions
 
@@ -60,7 +60,13 @@ Three layers: skills (operator + judgment) → cli `2ndorder.py` → `src/` (det
 - serves: arch/architecture#hybrid-scripts-and-skills · code: 2ndorder.py · .agents/skills/** · by: agent · 2026-11-28
 
 ## people-data-stays-local
-`people/` (profiles, event logs, candidates, rejected) is never committed: gitignored, stays on the operator's machine.
-- why: data about real individuals; no reason to publish it
-- not: committing the roster (privacy; leaks if the repo goes public)
-- serves: ceo/business#watch-second-order · code: .gitignore · by: dev · 2026-11-28
+`people/` (profiles, event logs, candidates, rejected, feed state `.last-feed` + `feed-last.json`, rendered pages in `people/docs/`) is never committed to this repo: gitignored here, it is its own public git repo, hosted as GitHub Pages from `main` /docs.
+- why: data about real individuals stays out of the public tool repo; the data repo can version and publish the feed on its own
+- not: committing the roster to the tool repo (mixes data with code) · people/ never committed anywhere (replaced 2026-11-29: operator wants the feed hosted) · pages in out/ (replaced 2026-11-29: the feed is hosted from the people repo)
+- serves: ceo/business#watch-second-order · code: .gitignore · 2ndorder.py · by: dev · 2026-11-29
+
+## deploy-from-origin
+/deploy re-renders `people/docs/`, commits `people/` and pushes to its `origin`; never force-push. Repo-agnostic: no repo named in code or docs; the site URL comes from the GitHub Pages api. First deploy (no remote) asks owner/name (default `<gh login>/2ndorder-feed`) and visibility, then creates the repo and enables Pages from `main` /docs.
+- why: publishing is a separate, deliberate step (pm/ui#operator-commands); anyone can point it at their own repo
+- not: hardcoded repo (not portable) · publishing inside /feed (operator keeps it separate)
+- serves: arch/architecture#people-data-stays-local · pm/ui#operator-commands · code: .agents/skills/deploy/** · by: dev · 2026-11-30

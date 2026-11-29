@@ -38,7 +38,11 @@ Labs: `anthropic`, `openai`, `deepmind`, `xai`. Add `linkedin` to also search Li
 /feed --new             # only what appeared since your last feed
 ```
 
-It fetches YouTube, personal blogs, podcast appearances, lab-blog posts naming the person, and tweets, then renders the feed to `out/feed.html` (names link to each person's profile and full history). People with no activity don't appear.
+It fetches YouTube, personal blogs, podcast appearances, lab-blog posts naming the person, and tweets, then renders the feed to `people/docs/feed.html` (names link to each person's profile and full history). People with no activity don't appear.
+
+## Optional: `/deploy [message]`
+
+Re-renders `people/docs/`, commits the `people/` folder (its own git repo) and pushes it, so its GitHub Pages site updates and prints the site URL. The first time, it asks for a repo name and visibility, then creates the repo and turns on Pages.
 
 ## Optional: `/approve`
 
@@ -52,7 +56,7 @@ It shows one card per candidate (title, about, presence, evidence, feeds) and as
 ## How it fits together
 
 ```
-skills    you + judgment        /discover /approve /feed /profile /tweets
+skills    you + judgment        /discover /approve /feed /profile /tweets /deploy
 cli       one entry point       ./2ndorder.py: admission (config.yaml), dedup, reject memory
 src/      exact sources         src/feed (rss fetchers) · src/roster (guest + recurring scripts)
 ```

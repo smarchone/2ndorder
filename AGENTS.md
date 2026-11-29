@@ -13,6 +13,7 @@ When the operator types one of these, read the skill file and follow it exactly:
 | `/feed [--days N] [--new]` | `.agents/skills/feed/SKILL.md` |
 | `/profile <name or id>` | `.agents/skills/profile/SKILL.md` |
 | `/tweets [--days N] [ids]` | `.agents/skills/tweets/SKILL.md` |
+| `/deploy [message]` | `.agents/skills/deploy/SKILL.md` (push people/ to its Pages repo) |
 
 A plain request ("find people at OpenAI", "what did they do this week") maps to the same files.
 

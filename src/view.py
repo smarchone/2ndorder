@@ -1,4 +1,4 @@
-"""Render the roster (out/roster.html) and the last feed run (out/feed.html) as quiet linked pages.
+"""Render the roster (people/docs/roster.html) and the last feed run (people/docs/feed.html) as quiet linked pages.
 
 Static files, a little JS for the lab picker (roster: one lab at a time; feed: All or one lab), no server, no network. People data never leaves the machine.
 Built for a glance: people by lab (this week's items live on the feed page)
@@ -7,7 +7,7 @@ in the minimap; candidates and rejected people are under Others.
 """
 import json
 import re
-from datetime import date
+from datetime import date, datetime
 from html import escape as e
 
 LAB = {"Google DeepMind": "DeepMind"}
@@ -21,7 +21,7 @@ main{max-width:620px;margin:0 auto;padding:72px 24px 120px}
 h1{font-size:19.8px;font-weight:600;margin:0;letter-spacing:-.01em}
 .sub{color:var(--mute);margin:4px 0 0}
 h2{font-size:11.7px;font-weight:500;color:var(--mute);margin:48px 0 10px}h2 .c{color:var(--faint);margin-left:4px}
-a{color:inherit;text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:3px}
+a{color:inherit;text-decoration:none;transition:color .12s,opacity .12s}a:hover{color:var(--accent)}
 ul{list-style:none;margin:0;padding:0}
 .new li{display:flex;gap:14px;align-items:baseline;margin:8px 0}
 .d,.t{color:var(--mute);font-size:12.6px;font-variant-numeric:tabular-nums}.new .d{flex:0 0 40px;color:var(--accent)}.t.hot{color:var(--accent)}
@@ -40,18 +40,18 @@ ul{list-style:none;margin:0;padding:0}
 .b .new li{margin:5px 0;font-size:12.6px}
 .nb{margin:0;padding-left:0}.nb li{color:var(--ink);opacity:.85;font-size:12.6px;margin:4px 0;padding-left:14px;position:relative}
 .nb li::before{content:"–";position:absolute;left:0;color:var(--accent)}
-.so{font-size:12.6px;margin:14px 0 0;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--mute) 20%,transparent)}.so a{color:var(--accent);border-bottom:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}.so a:hover{text-decoration:none;border-color:var(--accent)}.r{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.so{font-size:12.6px;margin:14px 0 0;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--mute) 20%,transparent)}.so a{color:var(--accent)}.so a:hover{color:var(--ink)}.r{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
 .s{color:var(--mute);font-size:12.6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .l{color:var(--mute)}
 section.lab{display:none}section.lab.on{display:block}
 .others{color:var(--mute);font-size:12.6px}.others li{margin:0 0 12px}.others li .n{color:var(--ink)}
 nav{position:fixed;top:72px;left:calc(50% - 310px - 190px);width:150px;display:flex;flex-direction:column;gap:2px;font-size:12.6px}
 nav a{display:flex;justify-content:space-between;padding:4px 10px;border-radius:6px;color:var(--mute)}
-nav a:hover{text-decoration:none;color:var(--ink);background:var(--hover)}
+nav a:hover{color:var(--ink);background:var(--hover)}
 nav a.ex{padding-left:22px;font-size:11.7px}nav a.o{margin-top:10px}
 nav a.on{color:var(--accent);background:var(--hover)}nav .c{color:var(--faint);font-variant-numeric:tabular-nums}
 .brand{position:fixed;top:76px;left:calc(50% - 310px - 190px);width:150px;padding:0 10px;display:inline-flex;align-items:center;gap:7px;font-size:14.4px;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
-.brand:hover{text-decoration:none;opacity:.85}
+.brand:hover{opacity:.85}
 .brand svg{width:20px;height:20px;display:block;flex:none}
 .head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
 .tabs{display:flex;gap:16px;margin:0;flex:none;font-size:12.6px;color:var(--mute)}.tabs a.on{color:var(--accent)}
@@ -75,12 +75,12 @@ main{padding:28px 18px 80px}
 }
 .ff{margin-top:36px}.ff li{display:block;margin:0 0 16px}.ff li.off{display:none}
 .ff .it{display:block;white-space:normal}
-.mt{color:var(--mute);font-size:12.6px;margin-top:2px}.mt a{color:var(--ink);opacity:.8}.mt a:hover{opacity:1}.mt .d{color:var(--accent)}
+.mt{color:var(--mute);font-size:12.6px;margin-top:2px}.mt a{color:var(--ink);opacity:.8}.mt a:hover{opacity:1;color:var(--accent)}.mt .d{color:var(--accent)}
 .pf{margin-top:28px}.k{color:var(--faint);font-size:12.6px;white-space:nowrap}
 """
 
 _LOGO = (
-    '<a class="brand" href="roster.html" aria-label="2ndorder">'
+    '<a class="brand" href="feed.html" aria-label="2ndorder">'
     '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">'
     '<circle cx="6" cy="18" r="2.2" fill="currentColor"/>'
     '<path d="M6 11.5 A6.5 6.5 0 0 1 12.5 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".32"/>'
@@ -90,7 +90,7 @@ _LOGO = (
 
 
 def _header(on, title, sub):
-    links = "".join(f'<a href="{f}.html"{' class="on"' if f == on else ""}>{t}</a>' for f, t in [("roster", "Roster"), ("feed", "Last feed")])
+    links = "".join(f'<a href="{f}.html"{' class="on"' if f == on else ""}>{t}</a>' for f, t in [("feed", "Feed"), ("roster", "Roster")])
     return f'{_LOGO}<header class="head"><div><h1>{title}</h1><p class="sub">{sub}</p></div><p class="tabs">{links}</p></header>'
 
 
@@ -243,17 +243,17 @@ def feed_page(last, today=None):
                  f'<div class="mt">{meta}</div></li>')
     n = len(items)
     blocks = f'<ul class="new ff">{rows}</ul>' if rows else ""
-    sub = f'{e(last["title"].removeprefix("Feed · "))} · {n} items' if last else "No feed run yet. Run /feed."
+    sub = f'Last updated on {datetime.fromisoformat(last["at"]):%-d %b %Y}' if last else "No feed run yet. Run /feed."
     # lab filter: All first (the feed is one newest-first stream), then labs by item count
     labs = sorted(counts.items(), key=lambda c: (-c[1], c[0][1]))
     minimap = ("<nav>" + f'<a href="#all">All<span class="c">{n}</span></a>' +
                "".join(f'<a href="#{gid}">{e(lab)}<span class="c">{c}</span></a>' for (gid, lab), c in labs) + "</nav>") if len(labs) > 1 else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Last feed</title>
+<title>Feed</title>
 <style>
 {_CSS}</style></head><body><main>
-{_header("feed", "Last feed", sub)}
+{_header("feed", "Feed", sub)}
 {minimap}
 {blocks or ('<p class="sub">Nothing in that window.</p>' if last else "")}
 </main>
@@ -277,7 +277,7 @@ show(location.hash.slice(1)); place();
 
 
 def person_page(roster, today=None):
-    """One shared page for every person: out/person.html#<id> shows that profile and its scoped feed (whole log,
+    """One shared page for every person: people/docs/person.html#<id> shows that profile and its scoped feed (whole log,
     newest first). Data sits inline as JSON (works from file://, no fetch); a little JS renders the one in the hash."""
     today = date.fromisoformat(today) if isinstance(today, str) else today or date.today()
     data = {}

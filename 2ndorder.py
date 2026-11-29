@@ -14,8 +14,8 @@
                                            run fetchers from each person's last_fetched (−3d overlap),
                                            or --days back if never fetched; --since forces a backfill
   ./2ndorder.py add <id> '<event json>'    append one event (used by skills, e.g. tweets)
-  ./2ndorder.py feed [--days 7] [--new]    render out/feed.html (and print the items)
-  ./2ndorder.py roster [--open]            render out/roster.html + out/feed.html + out/person.html#<id> (profiles)
+  ./2ndorder.py feed [--days 7] [--new]    render people/docs/feed.html (and print the items)
+  ./2ndorder.py roster [--open]            render people/docs/{roster,feed,person}.html
 
 Roster layout: people/<lab>/<id>/{profile.yaml, events.jsonl, state.yaml}, lab = the lab someone is
 known for (ex-Anthropic → anthropic). people/index.md is regenerated on every run.
@@ -52,9 +52,9 @@ def config():
     auto = c.get("auto") or {}
     return {"approval": c.get("approval", "auto"),
             "min_presence": auto.get("min_presence", 6), "min_identity": auto.get("min_identity", "high")}
-OUT = ROOT / "out"
-LAST = OUT / ".last-feed"
-LAST_FEED = OUT / "feed-last.json"  # what the last feed run showed, for out/feed.html
+OUT = PEOPLE / "docs"  # rendered pages, served by the people repo's GitHub Pages (main, /docs)
+LAST = PEOPLE / ".last-feed"
+LAST_FEED = PEOPLE / "feed-last.json"  # what the last feed run showed, for docs/feed.html
 ICON = {"video": "🎥", "post": "✍️", "podcast": "🎙", "talk": "🎤", "tweet": "🐦", "paper": "📄", "mention": "📰"}
 
 
@@ -335,11 +335,11 @@ def cmd_feed(a):
     LAST.write_text(now().isoformat())
     print("\n".join(lines))
     render_pages()
-    print("→ out/feed.html")
+    print(f"→ {(OUT / 'feed.html').relative_to(ROOT)}")
 
 
 def render_pages():
-    """out/roster.html + out/feed.html (the last feed run), linked to each other."""
+    """people/docs/: roster.html + feed.html (the last feed run) + person.html, linked to each other."""
     def folder(base):
         return [(d.name, yaml.safe_load((d / "profile.yaml").read_text()) or {})
                 for d in sorted(base.glob("*")) if (d / "profile.yaml").exists()] if base.exists() else []
@@ -347,14 +347,16 @@ def render_pages():
     (OUT / "roster.html").write_text(view.page([(pid, p, log(d)) for pid, d, p in roster()], folder(CANDS), folder(REJECTED)))
     last = json.loads(LAST_FEED.read_text()) if LAST_FEED.exists() else None
     (OUT / "feed.html").write_text(view.feed_page(last))
-    shutil.rmtree(OUT / "p", ignore_errors=True)  # old per-person pages
+    (OUT / "index.html").write_text('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=feed.html">'
+                                    '<link rel="canonical" href="feed.html"><a href="feed.html">feed</a>')
+    (OUT / ".nojekyll").touch()
     (OUT / "person.html").write_text(view.person_page([(pid, p, log(d)) for pid, d, p in roster()]))
     return OUT / "roster.html"
 
 
 def cmd_roster(a):
     out = render_pages()
-    print(f"→ {out.relative_to(ROOT)} · out/feed.html")
+    print(f"→ {out.relative_to(ROOT)} · {(OUT / 'feed.html').relative_to(ROOT)}")
     if a.open:
         import webbrowser
         webbrowser.open(out.resolve().as_uri())

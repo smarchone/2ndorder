@@ -15,7 +15,7 @@ Feed runs on command with a `--days N` window. No schedule, no active/inactive c
 - serves: ceo/business#pilot-four-labs · code: cli · by: dev · 2026-11-28
 
 ## feed-is-events
-Feed = events, each with a link and its author: blog post, video, podcast, tweet, repo activity, appearance. Newest first: the feed page (out/feed.html) is one flat list tagged by author; the cli prints it grouped per person ( no markdown file since 2026-11-29: event logs keep history). Pilot feed types: youtube, podcast, blog post, tweet.
+Feed = events, each with a link and its author: blog post, video, podcast, tweet, repo activity, appearance. Newest first: the feed page (people/docs/feed.html) is one flat list tagged by author; the cli prints it grouped per person ( no markdown file since 2026-11-29: event logs keep history). Pilot feed types: youtube, podcast, blog post, tweet.
 - why: per-person watch; links lead to the source; what's new reads first
 - not: summaries without links · github in pilot (later) · people in roster/id order (replaced 2026-11-28: recent got buried) · one flat ungrouped list (breaks per-person watch)
 - serves: ceo/business#watch-second-order · code: src/feed/* · 2ndorder.py · src/view.py · by: dev · 2026-11-28
@@ -40,7 +40,7 @@ Rejecting a candidate, or removing someone already in the roster, moves them to 
 - serves: pm/product#roster-admission · code: 2ndorder.py · by: agent · 2026-11-28
 
 ## profile-about
-Each profile carries `title` (exact job title), `role` (researcher · engineer · pm · architect · manager), `about` (1–2 sentences: current work, why it matters), `focus` (2–5 areas), `notable` (≤4 confirmed accomplishments). Filled by the profile skill from the identity/presence searches; byline titles seed `title`. Shown on approve cards, roster cards and the profile page (out/person.html#<id>). Not in the feed: each feed row tags the author's name, linked to the profile.
+Each profile carries `title` (exact job title), `role` (researcher · engineer · pm · architect · manager), `about` (1–2 sentences: current work, why it matters), `focus` (2–5 areas), `notable` (≤4 confirmed accomplishments). Filled by the profile skill from the identity/presence searches; byline titles seed `title`. Shown on approve cards, roster cards and the profile page (people/docs/person.html#<id>). Not in the feed: each feed row tags the author's name, linked to the profile.
 - why: judge candidates and read the feed with context, not just names
 - not: separate notes file per person
 - serves: pm/product#roster-admission · pm/product#feed-is-events · code: .agents/skills/profile/** · 2ndorder.py · by: dev · 2026-11-28
