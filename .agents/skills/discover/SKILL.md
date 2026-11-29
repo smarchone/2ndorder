@@ -7,7 +7,7 @@ description: Find new candidate employees (senior/staff/principal engineers, PMs
 
 Produces **candidates** and profiles them. Admission is the cli's job: `./2ndorder.py admit` applies `config.yaml` (default `approval: auto`, which admits presence ≥ 6 with high identity confidence). Never move a candidate into `people/` yourself.
 
-Pilot labs: Anthropic, OpenAI, Google DeepMind (search "DeepMind", not "Gemini"), xAI (search "xAI", not "Grok"). Target ~10 per lab. Not executives (CEO/CTO/president level): they are already visible.
+Pilot labs: Anthropic, OpenAI, Google DeepMind (search "DeepMind", not "Gemini"), xAI (search "xAI", not "Grok"). Target ~10 per lab. Technically involved executives count (CTO, chief scientist, technical lab CEO, and CEO/co-founder of a foundation-model startup who came from a pilot lab); skip non-technical execs (COO, CFO, CMO, legal, comms, policy).
 
 ## Sources (run what the user asked for; default: scripts + websearch)
 

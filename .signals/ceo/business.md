@@ -1,17 +1,17 @@
 # CEO · business
 ## Brief
-- problem: execs are easy to follow but aren't the on-ground thinkers; frontier work is led by employees (ceo/business#watch-second-order)
+- problem: frontier work is led by employees and technical leaders, not the PR layer; non-technical execs are easy to follow but add no frontier signal (ceo/business#watch-second-order)
 - for whom: one user staying current on the AI frontier (ceo/business#watch-second-order)
-- non-goals: tracking executives; topic-first signals in the pilot (ceo/business#watch-second-order)
+- non-goals: tracking non-technical executives; topic-first signals in the pilot (ceo/business#watch-second-order)
 - pilot: 4 labs × ~10 employees (ceo/business#pilot-four-labs)
 
 ## Decisions
 
 ## watch-second-order
-Track 2nd-order people at frontier AI labs (current/past senior+ engineers, PMs, architects, VPs, experts) — not executives — to stay current on frontier work. Watching is per person.
-- why: execs are visible but not the on-ground thinkers; employees lead the frontier
-- not: exec tracking (already easy, PR-heavy) · topic-first feed (signals format later)
-- serves: — · code: all · by: dev · 2026-11-28
+Track 2nd-order people at frontier AI labs (current/past senior+ engineers, PMs, architects, VPs, experts) and technically involved executives (CTO, chief scientist, technical lab CEO; CEO/co-founder of a foundation-model startup who came from a pilot lab) to stay current on frontier work. Non-technical execs (COO, CFO, CMO, legal, comms, policy) are not tracked. Watching is per person.
+- why: employees and technical leaders lead the frontier; alumni founders' research bets are early signal; title alone doesn't make someone PR
+- not: not executives (replaced 2026-11-29: missed technical leaders and alumni founders) · non-technical exec tracking (PR-heavy) · topic-first feed (signals format later)
+- serves: — · code: all · by: dev · 2026-11-29
 
 ## pilot-four-labs
 Pilot: Anthropic, OpenAI, Google DeepMind (Gemini), xAI (Grok); ~10 influential employees per lab, ~40 profiles.

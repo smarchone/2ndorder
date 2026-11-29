@@ -1,7 +1,7 @@
 # Vocab
 | Term | What it is | Why it must exist |
 |---|---|---|
-| **Employee** | a current or past engineer, manager or expert (senior/staff/principal eng, PM, architect, VP) at a frontier AI lab, with frontier presence | the unit being watched; not executives |
+| **Employee** | a current or past engineer, manager or expert (senior/staff/principal eng, PM, architect, VP) at a frontier AI lab, with frontier presence | the unit being watched; includes technically involved executives, not non-technical ones |
 | **Frontier presence** | recent public output on frontier work (talks, podcasts, blogs, repos, papers, tweets), checked by a quick websearch | keeps the roster small and signal-heavy |
 | **Candidate** | a person surfaced by a roster source, not yet in the roster (unprofiled, uncertain, or `approval: manual`) | separates discovery from admission |
 | **Roster** | the folders in `people/`: the admitted employees being watched | the feed reads only from it |

@@ -47,11 +47,11 @@ Tweets fetched by websearch (`site:x.com/<handle>`, recent), no X API. Try the i
 - serves: pm/product#feed-is-events · code: src/feed/tweets* · by: dev+agent · 2026-11-28
 
 ## watch-shows-and-lab-blogs
-`watch.yaml` lists shows (podcasts) and pilot-lab blogs, one feed call each per run, shared by the roster. Fetch: an item naming a roster person or listing them as author → event. Discover: show guests tied to a pilot lab, and non-exec lab-blog byline authors (optional title filter) → candidates. Anthropic and xAI have no rss: public mirrors (alan-turing-institute/ai-rss-feeds, Olshansk/rss-feeds).
+`watch.yaml` lists shows (podcasts) and pilot-lab blogs, one feed call each per run, shared by the roster. Fetch: an item naming a roster person or listing them as author → event. Discover: show guests tied to a pilot lab, and lab-blog byline authors (optional title filter; only non-technical exec titles skipped: COO, CFO, CMO, Chief Operating/Financial/Marketing/Legal/People/Communications/Business/Revenue Officer, General Counsel) → candidates; profile judges technicality. Anthropic and xAI have no rss: public mirrors (alan-turing-institute/ai-rss-feeds, Olshansk/rss-feeds).
 - why: one feed serves the whole roster; bylines give name + title for free
 - not: news outlets / aggregators (write about people, no bylines; mentions undecided) · non-pilot labs (later)
 - revisit: a mirror goes stale, or the pilot widens beyond 4 labs
-- serves: arch/architecture#two-plugin-families · ceo/business#pilot-four-labs · code: watch.yaml · src/roster/guests.py · src/feed/appearances.py · by: dev+agent · 2026-11-28
+- serves: arch/architecture#two-plugin-families · ceo/business#pilot-four-labs · code: watch.yaml · src/roster/guests.py · src/feed/appearances.py · by: dev+agent · 2026-11-29
 
 ## cli-owns-the-store
 Three layers: skills (operator + judgment) → cli `2ndorder.py` → `src/` (deterministic sources). Skills call the cli, never the reverse; store writes (approve, reject, add event, dedup) go through the cli. Exception: the profile skill writes profile.yaml. The cli runs without an agent (discover scripts, fetch, feed).

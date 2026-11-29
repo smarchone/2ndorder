@@ -2,7 +2,7 @@
 
 **See what the people building frontier AI ship, before it's news.**
 
-Executives are easy to follow and mostly PR. The people who actually move the frontier are one level down: the engineers, researchers and PMs at frontier labs like Anthropic, OpenAI, Google DeepMind and xAI. 2ndorder finds them, checks that they publish real frontier work, and gives you one feed of what they did this week: videos, blog posts, podcast appearances, lab posts and tweets.
+Most executive output is PR. The people who actually move the frontier are the engineers, researchers and PMs at frontier labs like Anthropic, OpenAI, Google DeepMind and xAI, plus the technical leaders and alumni founders who still do the work. 2ndorder finds them, checks that they publish real frontier work, and gives you one feed of what they did this week: videos, blog posts, podcast appearances, lab posts and tweets.
 
 ```markdown
 ## Andrej Karpathy · ex-OpenAI · Founder, Eureka Labs

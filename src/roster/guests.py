@@ -4,7 +4,8 @@
   description must mention a pilot lab, otherwise every founder and COO on the
   show would become a candidate.
 - lab blogs (`lab:` set): post authors from the feed's byline. The lab comes from the
-  feed and the job title from the byline. Executives are skipped (already visible).
+  feed and the job title from the byline. Non-technical executives are skipped (COO, CFO,
+  comms...); technical ones (CEO, CTO, Chief Scientist) pass and the profile step judges them.
 """
 import re
 
@@ -13,7 +14,7 @@ from src.feed import rss
 from . import names
 
 WATCH = []  # filled by the cli from watch.yaml
-EXEC = re.compile(r"\b(CEO|CTO|COO|Chief|President|Co-?founder)\b", re.I)
+EXEC = re.compile(r"\b(COO|CFO|CMO|CRO|General Counsel|Chief (Operating|Financial|Marketing|Legal|People|Communications|Business|Commercial|Revenue|Policy) Officer)\b", re.I)
 NOT_PERSON = re.compile(r"\b(Team|Staff|Editors?|Newsroom|Blog)\b", re.I)  # "Blog Team", "The Keyword Team"
 
 
