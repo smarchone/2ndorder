@@ -221,9 +221,13 @@ show(location.hash.slice(1)); place();
 """
 
 
+def _short(title):  # "Staff Engineer, AI Developer Experience" → "Staff Engineer"
+    return re.split(r"\s*[,;(]", title, 1)[0].strip() or title
+
+
 def feed_page(last, today=None):
     """last: the saved feed run {title, at, people: [{id, profile, events}]} (or None) → html str.
-    One flat list, newest first. Each item is two rows: the title (linked), then age · author · lab; the author links to
+    One flat list, newest first. Each item is two rows: the title (linked), then age · author, short title · lab; the author links to
     their profile;
     an item shared by two roster people (e.g. one podcast) shows once with both authors."""
     today = date.fromisoformat(today) if isinstance(today, str) else today or date.today()
@@ -236,8 +240,9 @@ def feed_page(last, today=None):
         labs = list(dict.fromkeys(_base_lab(p) for _, p in who))
         for lab in labs:
             counts[(_gid(lab), lab)] = counts.get((_gid(lab), lab), 0) + 1
-        authors = ", ".join(f'<a href="person.html#{e(pid)}" title="{e(" · ".join(y for y in [_lab(p), p.get("title") or p.get("role")] if y))}">'
-                            f'{e(p.get("name", pid))}</a>' for pid, p in who)
+        authors = "; ".join(f'<a href="person.html#{e(pid)}">{e(p.get("name", pid))}</a>'
+                            + (f', <span title="{e(t)}">{e(_short(t))}</span>' if (t := p.get("title") or p.get("role")) else "")
+                            for pid, p in who)
         meta = " · ".join([f'<span class="d" title="{e(x["at"])}">{_ago(x["at"], today)}</span>', authors, e(", ".join(labs))])
         rows += (f'<li data-lab="{" ".join(_gid(l) for l in labs)}"><a class="it" href="{e(x["url"])}">{e(x["title"])}</a>'
                  f'<div class="mt">{meta}</div></li>')
