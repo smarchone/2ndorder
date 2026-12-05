@@ -244,7 +244,7 @@ def feed_page(last, today=None):
                             + (f', <span title="{e(t)}">{e(_short(t))}</span>' if (t := p.get("title") or p.get("role")) else "")
                             for pid, p in who)
         meta = " · ".join([f'<span class="d" title="{e(x["at"])}">{_ago(x["at"], today)}</span>', authors, e(", ".join(labs))])
-        rows += (f'<li data-lab="{" ".join(_gid(l) for l in labs)}"><a class="it" href="{e(x["url"])}">{e(x["title"])}</a>'
+        rows += (f'<li data-lab="{" ".join(_gid(l) for l in labs)}"><a class="it" href="{e(x["url"])}" target="_blank" rel="noopener">{e(x["title"])}</a>'
                  f'<div class="mt">{meta}</div></li>')
     n = len(items)
     blocks = f'<ul class="new ff">{rows}</ul>' if rows else ""
